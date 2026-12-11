@@ -67,7 +67,9 @@ try{
  assert.equal(await page.locator('#ambientHome .btn.primary').count(),1);
  await page.evaluate(()=>{window.mode='idle';window.home.setEvents([],'owner-profile');document.dispatchEvent(new Event('visibilitychange'));});
  await page.getByRole('heading',{name:'Make your next hello easier'}).waitFor();
- assert.equal(await page.locator('#ambientHome .btn.primary').getAttribute('href'),'/scan/?web=1');
+ const findEventLink=page.getByRole('link',{name:'Find an event'});
+ assert.equal(await findEventLink.getAttribute('href'),'/events/index.html');
+ assert.equal(await page.getByRole('link',{name:'Show my code'}).count(),0);
  await page.evaluate(()=>{window.authChanged('SIGNED_OUT',null);window.mode='slow';window.authChanged('SIGNED_IN',{user:{id:'owner'}});});
  await page.getByRole('heading',{name:'Pick up with someone you know'}).waitFor();
  assert.equal(await page.locator('#ambientHome .btn.primary').getAttribute('href'),'/connections/');
@@ -77,7 +79,7 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port+'/landing');
   await page.getByRole('heading',{name:'Remember who you met.'}).waitFor();
   const ideaLink=page.getByRole('link',{name:'Find people who could help with an idea'});
-  assert.equal(await ideaLink.getAttribute('href'),'https://deckerd451.github.io/innovation-engine/');
+  assert.equal(await ideaLink.getAttribute('href'),'https://deckerd451.github.io/innovation-engine/?from=nearify');
   assert.equal(await page.locator('.nx-steps').count(),0);
   assert.equal(await page.locator('.nx-fine').count(),0);
   assert.equal(await page.getByRole('link',{name:'Nearify for organizers'}).getAttribute('href'),'mailto:hello@nearify.org?subject=Nearify%20for%20my%20event');
