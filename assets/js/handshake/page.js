@@ -454,6 +454,10 @@ async function start() {
 
   if (state.me) { newInvite(); fillEdit(); await saveState(state); }
   render();
+  if (state.me && new URLSearchParams(location.search).get("show") === "qr") {
+    setCardSide("qr", false);
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
   poll();
   account = await connectAccount();
   if (account) {
