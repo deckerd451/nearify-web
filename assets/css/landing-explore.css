@@ -298,3 +298,23 @@
   .nx-card { transition: none; }
   .nx-reminder { animation: none; }
 }
+
+/* A quiet idea-first entry follows the signed-out demo without competing
+   with the existing Make your card action. */
+.nx-idea-entry {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  color: var(--nx-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.nx-idea-entry a {
+  color: var(--nx-soft);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nx-idea-entry a:hover { color: var(--nx-text); }
+.nx-idea-entry a:focus-visible { outline: 3px solid #d6c8ff; outline-offset: 3px; }

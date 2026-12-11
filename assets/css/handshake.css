@@ -60,12 +60,43 @@
 .hs-input:focus-visible { outline: none; border-bottom-color: var(--nf-pen); }
 .hs-setup .hs-btn { justify-self: start; margin-top: 20px; }
 
-/* Your card with its code */
-.hs-mine { text-align: center; }
-.hs-my-name { margin: 0; font-size: 32px; }
-.hs-mine .hs-person-building { margin: 6px 0 0; }
+/* Your card flips between the profile front and the scannable QR. */
+.hs-flip { perspective: 1100px; margin-bottom: 24px; }
+.hs-flip-inner { display: grid; transform-style: preserve-3d; transition: transform 460ms cubic-bezier(.2,.7,.2,1); }
+.hs-flip[data-side="qr"] .hs-flip-inner { transform: rotateY(180deg); }
+.hs-card-face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.hs-card-front { z-index: 2; display: flex; flex-direction: column; justify-content: center; }
+.hs-card-back { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hs-card-person { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.hs-my-avatar { display: grid; place-items: center; flex: 0 0 60px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #7c5cff, #3ec6ff); color: #fff; font-family: var(--nf-display); font-size: 18px; font-weight: 800; }
+.hs-card-identity { min-width: 0; }
+.hs-my-name { margin: 0; font-size: 32px; overflow-wrap: anywhere; }
+.hs-card-facts { margin: 22px 0 0; }
+.hs-card-facts div { display: grid; gap: 3px; }
+.hs-card-facts dt { font-size: 14px; font-weight: 600; color: var(--nf-ink-label); }
+.hs-card-facts dd { margin: 0; font-size: 18px; color: var(--nf-ink); overflow-wrap: anywhere; }
+.hs-flip-action { align-self: flex-start; margin-top: 22px; }
+.hs-qr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.hs-qr-title { margin: 0; font-family: var(--nf-display); font-size: 22px; font-weight: 800; color: var(--nf-ink); }
 .hs-qr { display: grid; place-items: center; width: 236px; height: 236px; margin: 20px auto 0; padding: 8px; box-sizing: border-box; border-radius: 12px; background: var(--nf-paper); }
 .hs-qr img, .hs-qr canvas { display: block; }
+.hs-card-back .hs-note { max-width: 34ch; }
+.hs-card-back #hsNewCode { margin-top: 8px; }
+
+@media (max-width: 420px) {
+  .hs-card-face { padding: 22px 20px; }
+  .hs-my-name { font-size: clamp(25px, 7vw, 32px); }
+  .hs-qr-head { align-items: flex-start; }
+  .hs-qr-head .hs-link { margin-top: 0; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-flip-inner { transition: none; }
+}
 
 /* People */
 .hs-count { margin: 40px 0 14px; font-family: var(--nf-display); font-size: 22px; font-weight: 800; color: #f5f3ff; }

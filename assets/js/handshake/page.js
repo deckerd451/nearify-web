@@ -16,6 +16,7 @@ let pendingInvite = null;
 let inviteLink = "";
 let timer = null;
 let busy = false;
+let cardFlipGeneration = 0;
 
 function el(tag, props = {}, ...kids) {
   const node = document.createElement(tag);
@@ -234,6 +235,35 @@ function renderQr() {
   box.setAttribute("aria-label", `QR code to connect with ${state.me.card.name}`);
 }
 
+function setCardSide(side, moveFocus = true) {
+  const flip = $("hsCardFlip");
+  const inner = $("hsCardFlipInner");
+  const profile = $("hsProfileFace");
+  const qr = $("hsQrFace");
+  const showingQr = side === "qr";
+  flip.dataset.side = showingQr ? "qr" : "profile";
+  profile.setAttribute("aria-hidden", String(showingQr));
+  qr.setAttribute("aria-hidden", String(!showingQr));
+  profile.inert = showingQr;
+  qr.inert = !showingQr;
+  if (!moveFocus) return;
+
+  const generation = ++cardFlipGeneration;
+  const target = $(showingQr ? "hsShowCard" : "hsShowQr");
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    target.focus({ preventScroll: true });
+    return;
+  }
+  const onEnd = (event) => {
+    if (event.target === inner && event.propertyName === "transform" && generation === cardFlipGeneration) target.focus({ preventScroll: true });
+  };
+  inner.addEventListener("transitionend", onEnd, { once: true });
+  window.setTimeout(() => {
+    inner.removeEventListener("transitionend", onEnd);
+    if (generation === cardFlipGeneration && flip.dataset.side === side) target.focus({ preventScroll: true });
+  }, 520);
+}
+
 function render() {
   const ready = !!state?.me;
   $("hsSetupForm").hidden = ready;
@@ -246,7 +276,10 @@ function render() {
   }
   if (!ready) return;
   $("hsMyName").textContent = state.me.card.name;
-  $("hsMyBuilding").textContent = state.me.card.building || "";
+  const building = state.me.card.building || "";
+  $("hsMyBuilding").textContent = building;
+  $("hsBuildingGroup").hidden = !building;
+  $("hsMyAvatar").textContent = state.me.card.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] || "").join("").toUpperCase();
   const order = { request: 0, offered: 1, sent: 2, accepted: 2, connected: 3 };
   const entries = Object.entries(state.people).sort(([, a], [, b]) => order[a.status] - order[b.status] || b.since - a.since);
   const notes = Object.entries(state.notes || {}).sort(([, a], [, b]) => b.savedAt - a.savedAt);
@@ -349,6 +382,10 @@ async function start() {
   readInvite();
   window.addEventListener("hashchange", () => { readInvite(); render(); });
 
+  setCardSide("profile", false);
+  $("hsShowQr").addEventListener("click", () => setCardSide("qr"));
+  $("hsShowCard").addEventListener("click", () => setCardSide("profile"));
+
   $("hsSetupForm").addEventListener("submit", (e) => {
     e.preventDefault();
     act(async () => {
@@ -409,6 +446,7 @@ async function start() {
     await deleteEverything();
     state = P.emptyState();
     inviteLink = "";
+    setCardSide("profile", false);
     render();
     say("Everything was deleted from this browser.");
   });
