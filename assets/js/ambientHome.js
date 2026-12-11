@@ -68,7 +68,9 @@ export function mountAmbientHome(){
   }else if(action.kind==='idle'){
    card=makeCard('idle','Start a conversation','Make your next hello easier');
    detail(card,'Meeting someone? Show them your code. You’re only connected if you both say yes.');
-   actions(card,link('Show my code','/handshake/'),link('Find an event','/events/index.html'));
+   const findEvent=link('Find an event','/events/index.html');
+   findEvent.className='home-value-secondary';
+   actions(card,findEvent);
   }else{
    card=makeCard('unavailable','Your saved people','Pick up a connection');
    detail(card,'We couldn’t check all your activity. You can still open your saved people.');
