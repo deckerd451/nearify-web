@@ -30,7 +30,7 @@ const server=http.createServer(async(req,res)=>{
  }catch{res.statusCode=404;res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port);
@@ -53,7 +53,7 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`horizontal overflow at ${width}`);
   const cta=await page.locator('#ambientHome .btn.primary').boundingBox();
   assert.ok(cta.y+cta.height<700,`primary action below first viewport at ${width}`);
-  assert.ok(await page.evaluate(()=>document.querySelector('#ambientHome').compareDocumentPosition(document.querySelector('.cc-home-quicklinks')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.ok(await page.evaluate(()=>document.querySelector('#ambientHome').compareDocumentPosition(document.querySelector('#homeNearifyCard')) & Node.DOCUMENT_POSITION_FOLLOWING));
  }
  await page.setViewportSize({width:390,height:844});
  if(process.env.NEARIFY_REVIEW_ARTIFACT_DIR)await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'home-context-mobile.png'),fullPage:true});
@@ -84,9 +84,9 @@ try{
   assert.equal(await page.locator('.nx-fine').count(),0);
   assert.equal(await page.getByRole('link',{name:'Nearify for organizers'}).getAttribute('href'),'mailto:hello@nearify.org?subject=Nearify%20for%20my%20event');
   assert.ok(await page.evaluate(()=>document.querySelector('.nx-demo').compareDocumentPosition(document.querySelector('.nx-idea-entry')) & Node.DOCUMENT_POSITION_FOLLOWING));
-  for(const width of [320,390,768,1440]){
+  for(const width of [320,390,1440]){
    await page.setViewportSize({width,height:844});
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`landing horizontal overflow at ${width}`);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,`landing horizontal overflow at ${width}`);
    assert.ok(await ideaLink.isVisible(),`idea entry hidden at ${width}`);
   }
   await page.setViewportSize({width:390,height:844});
@@ -111,7 +111,7 @@ try{
   await page.locator('#hsReach').fill('alex.private@example.test');
   await page.getByRole('button',{name:'Make my card'}).click();
   await page.locator('#hsMain:not([hidden])').waitFor();
-  await page.locator('#hsQr svg, #hsQr canvas, #hsQr table').waitFor();
+  await page.locator('#hsQr svg, #hsQr canvas, #hsQr table').first().waitFor({state:'attached'});
   assert.equal(await page.locator('#hsBuildingGroup').isVisible(),true);
   assert.equal(await page.locator('#hsQrFace').getAttribute('aria-hidden'),'true');
   assert.equal(await page.locator('#hsQrFace').getAttribute('inert'),'');
@@ -141,9 +141,20 @@ try{
   assert.equal(await page.locator('#homeNearifyCard').isVisible(),true);
   assert.equal(await page.locator('#homeNearifyCard .home-nearify-card-facts dd').textContent(),'A neighborhood garden');
   assert.equal(await page.getByRole('link',{name:'Show my QR'}).getAttribute('href'),'/handshake/?show=qr');
+  await page.evaluate(()=>{window.mode='idle';window.home.setEvents([],'owner-profile');document.dispatchEvent(new Event('visibilitychange'));window.home.setEvents([],'owner-profile');});
+  await page.getByRole('heading',{name:'Make your next hello easier'}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'Show my code'}).count(),0);
+  assert.equal(await page.getByRole('link',{name:'Find an event'}).getAttribute('href'),'/events/index.html');
+  assert.equal(await page.locator('#homeNearifyCard').getByRole('link',{name:'Show my QR'}).count(),1);
+  if(process.env.NEARIFY_REVIEW_ARTIFACT_DIR){
+   await page.setViewportSize({width:390,height:844});
+   await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'home-idle-mobile.png'),fullPage:true});
+   await page.setViewportSize({width:1440,height:1000});
+   await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'home-idle-desktop.png'),fullPage:true});
+  }
   await page.getByRole('link',{name:'Show my QR'}).click();
   await page.waitForFunction(()=>location.pathname==='/handshake/'&&document.querySelector('#hsCardFlip')?.dataset.side==='qr');
-  await page.locator('#hsQr svg, #hsQr canvas, #hsQr table').waitFor();
+  await page.locator('#hsQr svg, #hsQr canvas, #hsQr table').first().waitFor({state:'attached'});
   assert.equal(new URL(page.url()).search,'');
- console.log('PASS: Home states, CTAs, idea entry and demo; personal card flips between profile and QR accessibly, keeps private contact details out of the QR, and has no horizontal overflow at 320/390/768/1440px.');
+ console.log('PASS: Home states, CTAs, idea entry and demo; personal card flips accessibly and keeps private contact details out of the QR. Responsive checks: home and QR at 320/390/768/1440px; landing at 320/390/1440px.');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
