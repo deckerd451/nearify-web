@@ -133,5 +133,15 @@ try{
    await page.waitForFunction(()=>document.querySelector('#hsCardFlip').dataset.side==='qr');
    await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'card-qr-mobile.png'),fullPage:true});
   }
+  await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await page.evaluate(async()=>{const {mountHomeNearifyCard}=await import('/assets/js/homeNearifyCard.js');window.homeNearifyCard=mountHomeNearifyCard();await window.homeNearifyCard.refresh();});
+  await page.getByRole('heading',{name:'Alex Rivera'}).waitFor();
+  assert.equal(await page.locator('#homeNearifyCard').isVisible(),true);
+  assert.equal(await page.locator('#homeNearifyCard .home-nearify-card-facts dd').textContent(),'A neighborhood garden');
+  assert.equal(await page.getByRole('link',{name:'Show my QR'}).getAttribute('href'),'/handshake/?show=qr');
+  await page.getByRole('link',{name:'Show my QR'}).click();
+  await page.waitForFunction(()=>location.pathname==='/handshake/'&&document.querySelector('#hsCardFlip')?.dataset.side==='qr');
+  await page.locator('#hsQr svg, #hsQr canvas, #hsQr table').waitFor();
+  assert.equal(new URL(page.url()).search,'');
  console.log('PASS: Home states, CTAs, idea entry and demo; personal card flips between profile and QR accessibly, keeps private contact details out of the QR, and has no horizontal overflow at 320/390/768/1440px.');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
