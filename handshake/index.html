@@ -64,12 +64,32 @@
     </form>
 
     <section id="hsMain" hidden>
-      <div class="nf-paper hs-mine">
-        <p class="nf-name hs-my-name" id="hsMyName"></p>
-        <p class="hs-person-building" id="hsMyBuilding"></p>
-        <div class="hs-qr" id="hsQr" role="img"></div>
-        <p class="hs-note">Let someone you've just met scan this with their camera. You'll both be asked before you're connected.</p>
-        <button type="button" class="hs-link" id="hsNewCode">New code</button>
+      <div class="hs-flip" id="hsCardFlip" data-side="profile">
+        <div class="hs-flip-inner" id="hsCardFlipInner">
+          <section class="nf-paper hs-card-face hs-card-front" id="hsProfileFace" aria-labelledby="hsProfileTitle">
+            <p class="hs-kicker" id="hsProfileTitle">Your Nearify card</p>
+            <div class="hs-card-person">
+              <span class="hs-my-avatar" id="hsMyAvatar" aria-hidden="true"></span>
+              <div class="hs-card-identity">
+                <p class="nf-name hs-my-name" id="hsMyName"></p>
+              </div>
+            </div>
+            <dl class="hs-card-facts" id="hsBuildingGroup" hidden>
+              <div><dt>Building</dt><dd id="hsMyBuilding"></dd></div>
+            </dl>
+            <button type="button" class="hs-btn hs-btn-primary hs-flip-action" id="hsShowQr" aria-controls="hsQrFace">Show my QR</button>
+          </section>
+
+          <section class="nf-paper hs-card-face hs-card-back" id="hsQrFace" aria-labelledby="hsQrTitle" aria-hidden="true" inert>
+            <div class="hs-qr-head">
+              <h2 class="hs-qr-title" id="hsQrTitle">Your Nearify QR</h2>
+              <button type="button" class="hs-link" id="hsShowCard" aria-controls="hsProfileFace">Show my card</button>
+            </div>
+            <div class="hs-qr" id="hsQr" role="img"></div>
+            <p class="hs-note">Let someone you've just met scan this. You both choose before you're connected.</p>
+            <button type="button" class="hs-link" id="hsNewCode">New code</button>
+          </section>
+        </div>
       </div>
 
       <h2 class="hs-count" id="hsCount"></h2>

@@ -19,6 +19,7 @@ const html=staticIndex.replace('</head>','<style>#loadingView,#landingView{displ
 const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/handshake/'){res.setHeader('Content-Type','text/html');let source=await fs.readFile(path.join(root,'handshake/index.html'),'utf8');source=source.replace(/<script type="module" src="\.\.\/assets\/js\/navAuth\.js[\s\S]*?<\/script>/,'').replace(/<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/qrcodejs\/1\.0\.0\/qrcode\.min\.js"[^>]*><\/script>/,'<script src="../assets/js/vendor/qrcode.min.js"></script>');res.end(source);return;}
   if(url.pathname==='/landing'){res.setHeader('Content-Type','text/html');const source=(await fs.readFile(path.join(root,'index.html'),'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</head>','<style>#loadingView{display:none!important}#landingView{display:flex!important}#dashboardView{display:none!important}</style></head>').replace('</body>','<script type="module" src="/assets/js/landingDemo.js"></script></body>');res.end(source);return;}
   if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(html);return;}
   res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.png')?'image/png':url.pathname.endsWith('.svg')?'image/svg+xml':'text/javascript');
@@ -101,5 +102,36 @@ try{
    await page.setViewportSize({width:1440,height:1000});
    await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'landing-desktop.png'),fullPage:true});
   }
- console.log('PASS: Home review/context/message/event/empty/error/loading states; Home CTA above fold at 320/390/768/1440px; landing idea entry and demo flow at mobile/tablet/desktop widths; no overflow; private demo note stays page-local; guest connection CTA preserved.');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/handshake/');
+  await page.getByRole('heading',{name:'Your people'}).waitFor();
+  await page.locator('#hsName').fill('Alex Rivera');
+  await page.locator('#hsBuilding').fill('A neighborhood garden');
+  await page.locator('#hsReach').fill('alex.private@example.test');
+  await page.getByRole('button',{name:'Make my card'}).click();
+  await page.locator('#hsMain:not([hidden])').waitFor();
+  await page.locator('#hsQr svg, #hsQr canvas, #hsQr table').waitFor();
+  assert.equal(await page.locator('#hsBuildingGroup').isVisible(),true);
+  assert.equal(await page.locator('#hsQrFace').getAttribute('aria-hidden'),'true');
+  assert.equal(await page.locator('#hsQrFace').getAttribute('inert'),'');
+  assert.ok(!(await page.locator('#hsQr').getAttribute('title')).includes('alex.private@example.test'));
+  await page.getByRole('button',{name:'Show my QR'}).click();
+  await page.waitForFunction(()=>document.querySelector('#hsCardFlip').dataset.side==='qr'&&document.activeElement?.id==='hsShowCard');
+  assert.equal(await page.locator('#hsProfileFace').getAttribute('aria-hidden'),'true');
+  assert.equal(await page.locator('#hsProfileFace').getAttribute('inert'),'');
+  await page.getByRole('button',{name:'Show my card'}).click();
+  await page.waitForFunction(()=>document.querySelector('#hsCardFlip').dataset.side==='profile'&&document.activeElement?.id==='hsShowQr');
+  assert.equal(await page.locator('#hsQrFace').getAttribute('aria-hidden'),'true');
+  assert.equal(await page.locator('#hsQrFace').getAttribute('inert'),'');
+  for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:844});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`card flip horizontal overflow at ${width}`);
+  }
+  if(process.env.NEARIFY_REVIEW_ARTIFACT_DIR){
+   await page.setViewportSize({width:390,height:844});
+   await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'card-profile-mobile.png'),fullPage:true});
+   await page.getByRole('button',{name:'Show my QR'}).click();
+   await page.waitForFunction(()=>document.querySelector('#hsCardFlip').dataset.side==='qr');
+   await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'card-qr-mobile.png'),fullPage:true});
+  }
+ console.log('PASS: Home states, CTAs, idea entry and demo; personal card flips between profile and QR accessibly, keeps private contact details out of the QR, and has no horizontal overflow at 320/390/768/1440px.');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
