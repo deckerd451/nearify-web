@@ -299,93 +299,22 @@
   .nx-reminder { animation: none; }
 }
 
-/* Phase 1 product unification: use the current IE editorial palette and
-   language while keeping the established Nearify card and auth flows intact. */
-.nx {
-  --nx-ink: #fafafa;
-  --nx-paper: #151916;
-  --nx-rule: #303a32;
-  --nx-pen: #80d6a3;
-  --nx-text: #fafafa;
-  --nx-soft: #c6ccc7;
-  --nx-muted: #969e98;
-  --nx-display: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
-  --nx-hand: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
-}
-.nx-kicker {
-  margin: 0 0 14px;
-  color: #80d6a3;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .13em;
-  text-transform: uppercase;
-}
-.nx-title { letter-spacing: -.045em; }
-.nx-title span { white-space: normal; }
-.nx-sub { max-width: 34ch; }
-.nx-privacy {
-  margin: 12px 0 0;
-  color: #969e98;
-  font-size: 13px;
+/* A quiet idea-first entry follows the signed-out demo without competing
+   with the existing Make your card action. */
+.nx-idea-entry {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  color: var(--nx-muted);
+  font-size: 14px;
   line-height: 1.5;
+  text-align: center;
 }
-.nx .nx-primary {
-  background: #80d6a3;
-  color: #101511;
-  font-weight: 700;
+.nx-idea-entry a {
+  color: var(--nx-soft);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.nx .nx-primary:hover { background: #a0e4b9; }
-.nx-idea-link {
-  color: #80d6a3;
-  font-weight: 650;
-  text-decoration: none;
-  text-underline-offset: 4px;
-}
-.nx-idea-link:hover { color: #a0e4b9; text-decoration: underline; }
-.nx-idea-link span { font-size: 17px; }
-.nx .nx-today .today-event-label { color: #969e98; }
-.nx .nx-today .today-event-join { border-color: #3a453d; color: #80d6a3; }
-.nx .nx-today .today-event-join:hover { border-color: #80d6a3; }
-.nx-demo::before {
-  background: radial-gradient(closest-side, rgba(128, 214, 163, .14), transparent);
-  filter: blur(24px);
-}
-.nx-face {
-  border: 1px solid #303a32;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, .38);
-}
-.nx-met { color: #aab2ac; }
-.nx-facts dt { color: #aab2ac; }
-.nx-note::placeholder { color: #8c9b90; }
-.nx-try { color: #80d6a3; }
-.nx-avatar { background: #294237; color: #dff5e6; }
-.nx-card-btn { background: #80d6a3; color: #101511; }
-.nx-card-btn:hover { background: #a0e4b9; }
-.nx-card :is(button, textarea):focus-visible { outline-color: #80d6a3; }
-.nx .lx-chip {
-  border-color: #3a453d;
-  background: #1d241f;
-  color: #e7ece8;
-}
-.nx .lx-chip:hover,
-.nx .lx-chip[aria-pressed="true"] { border-color: #80d6a3; color: #80d6a3; }
-.nx-reminder {
-  border-color: #303a32;
-  background: #151916;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, .32);
-}
-.nx-reminder-when { color: #80d6a3; }
-.nx-steps { border-color: #303a32; }
-.nx-steps strong { font-weight: 650; }
-.nx :is(a, button, textarea):focus-visible { outline-color: #80d6a3; }
-
-@media (max-width: 600px) {
-  .nx-kicker { order: 1; margin-bottom: 10px; }
-  .nx-title { order: 2; }
-  .nx-sub { order: 3; margin-bottom: 20px; }
-  .nx-actions { order: 4; margin-bottom: 24px; }
-  .nx-privacy { order: 5; }
-  .nx-demo { order: 6; }
-  .nx .nx-today { order: 7; }
-  .nx-idea-link { justify-content: center; }
-}
+.nx-idea-entry a:hover { color: var(--nx-text); }
+.nx-idea-entry a:focus-visible { outline: 3px solid #d6c8ff; outline-offset: 3px; }

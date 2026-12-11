@@ -75,8 +75,12 @@ try{
  assert.equal(await page.locator('#ambientHome').textContent(),'');await page.evaluate(()=>window.releaseHome());await page.waitForTimeout(100);assert.equal(await page.locator('#ambientHome').textContent(),'');assert.deepEqual(errors,[]);
  await page.goto('http://127.0.0.1:'+server.address().port+'/landing');
   await page.getByRole('heading',{name:'Remember who you met.'}).waitFor();
-  const ideaLink=page.getByRole('link',{name:'Start with an idea and discover who could help'});
+  const ideaLink=page.getByRole('link',{name:'Find people who could help with an idea'});
   assert.equal(await ideaLink.getAttribute('href'),'https://deckerd451.github.io/innovation-engine/');
+  assert.equal(await page.locator('.nx-steps').count(),0);
+  assert.equal(await page.locator('.nx-fine').count(),0);
+  assert.equal(await page.getByRole('link',{name:'Nearify for organizers'}).getAttribute('href'),'mailto:hello@nearify.org?subject=Nearify%20for%20my%20event');
+  assert.ok(await page.evaluate(()=>document.querySelector('.nx-demo').compareDocumentPosition(document.querySelector('.nx-idea-entry')) & Node.DOCUMENT_POSITION_FOLLOWING));
   for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:844});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`landing horizontal overflow at ${width}`);
