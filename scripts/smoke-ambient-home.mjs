@@ -74,7 +74,7 @@ try{
  await page.evaluate(()=>{window.signedOut=true;window.authChanged('SIGNED_OUT',null);});
  assert.equal(await page.locator('#ambientHome').textContent(),'');await page.evaluate(()=>window.releaseHome());await page.waitForTimeout(100);assert.equal(await page.locator('#ambientHome').textContent(),'');assert.deepEqual(errors,[]);
  await page.goto('http://127.0.0.1:'+server.address().port+'/landing');
-  await page.getByRole('heading',{name:'Make room for what’s next.'}).waitFor();
+  await page.getByRole('heading',{name:'Remember who you met.'}).waitFor();
   const ideaLink=page.getByRole('link',{name:'Start with an idea and discover who could help'});
   assert.equal(await ideaLink.getAttribute('href'),'https://deckerd451.github.io/innovation-engine/');
   for(const width of [320,390,768,1440]){
