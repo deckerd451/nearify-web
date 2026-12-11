@@ -19,10 +19,11 @@ const html=staticIndex.replace('</head>','<style>#loadingView,#landingView{displ
 const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost');
-  if(url.pathname==='/landing'){res.setHeader('Content-Type','text/html');const source=(await fs.readFile(path.join(root,'index.html'),'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</head>','<style>#loadingView{display:none!important}#landingView{display:flex!important}#dashboardView{display:none!important}</style></head>');res.end(source);return;}
+  if(url.pathname==='/landing'){res.setHeader('Content-Type','text/html');const source=(await fs.readFile(path.join(root,'index.html'),'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</head>','<style>#loadingView{display:none!important}#landingView{display:flex!important}#dashboardView{display:none!important}</style></head>').replace('</body>','<script type="module" src="/assets/js/landingDemo.js"></script></body>');res.end(source);return;}
   if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(html);return;}
   res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.png')?'image/png':url.pathname.endsWith('.svg')?'image/svg+xml':'text/javascript');
   if(url.pathname==='/assets/js/supabaseClient.js'){res.end(mock);return;}
+  if(url.pathname==='/assets/js/analytics.js'){res.end('export function trackFunnelEvent() {}');return;}
   const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)){res.statusCode=403;res.end();return;}
   res.end(await fs.readFile(file));
  }catch{res.statusCode=404;res.end();}
@@ -72,10 +73,29 @@ try{
  await page.waitForFunction(()=>typeof window.releaseHome==='function');
  await page.evaluate(()=>{window.signedOut=true;window.authChanged('SIGNED_OUT',null);});
  assert.equal(await page.locator('#ambientHome').textContent(),'');await page.evaluate(()=>window.releaseHome());await page.waitForTimeout(100);assert.equal(await page.locator('#ambientHome').textContent(),'');assert.deepEqual(errors,[]);
- if(process.env.NEARIFY_REVIEW_ARTIFACT_DIR){
-  await page.goto('http://127.0.0.1:'+server.address().port+'/landing');
-  await page.getByRole('heading',{name:'Remember who you met.'}).waitFor();
-  await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'landing-mobile.png'),fullPage:true});
- }
- console.log('PASS: value-first real Home markup, review/context/message/event/empty/error/loading states, CTA above fold at 320/390/768/1440px, no overflow, late-read sign-out clearing.');
+ await page.goto('http://127.0.0.1:'+server.address().port+'/landing');
+  await page.getByRole('heading',{name:'Make room for what’s next.'}).waitFor();
+  const ideaLink=page.getByRole('link',{name:'Start with an idea and discover who could help'});
+  assert.equal(await ideaLink.getAttribute('href'),'https://deckerd451.github.io/innovation-engine/');
+  for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:844});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`landing horizontal overflow at ${width}`);
+   assert.ok(await ideaLink.isVisible(),`idea entry hidden at ${width}`);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'Connect with Maya'}).click();
+  await page.getByLabel('One thing to remember').fill('Only a private demo note');
+  await page.getByRole('button',{name:'Save note'}).click();
+  assert.ok((await page.locator('#lxReminder').textContent()).includes('Only a private demo note'));
+  assert.equal(await page.locator('#lxNote').inputValue(),'Only a private demo note');
+  assert.equal(await page.locator('.nx-after a').getAttribute('href'),'/handshake/');
+  await page.getByRole('button',{name:'Replay'}).click();
+  assert.equal(await page.locator('#lxNote').inputValue(),'');
+  if(process.env.NEARIFY_REVIEW_ARTIFACT_DIR){
+   await fs.mkdir(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,{recursive:true});
+   await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'landing-mobile.png'),fullPage:true});
+   await page.setViewportSize({width:1440,height:1000});
+   await page.screenshot({path:path.join(process.env.NEARIFY_REVIEW_ARTIFACT_DIR,'landing-desktop.png'),fullPage:true});
+  }
+ console.log('PASS: Home review/context/message/event/empty/error/loading states; Home CTA above fold at 320/390/768/1440px; landing idea entry and demo flow at mobile/tablet/desktop widths; no overflow; private demo note stays page-local; guest connection CTA preserved.');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
