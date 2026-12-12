@@ -1488,7 +1488,7 @@ function renderMomentumIndicator(attendees, isPast) {
 
   // This is the consented roster size, not the total event attendance.
   const countText = isPast
-    ? `${momentum.count} opted-in past attendees`
+    ? `${momentum.count} opted-in people who joined`
     : `${momentum.count} discoverable attendees`;
 
   let html = `<span class="momentum-count">${escapeHtml(countText)}</span>`;
@@ -1592,9 +1592,9 @@ async function populatePage(event) {
     if (intentSection) intentSection.style.display = "none";
     if (goalItem) goalItem.style.display = "none";
     if (atEventItem) atEventItem.style.display = "none";
-    if (planHeading) planHeading.textContent = "Who attended";
-    if (peopleTitle) peopleTitle.textContent = "Attendees";
-    if (peopleCopy) peopleCopy.textContent = "People who attended this event.";
+    if (planHeading) planHeading.textContent = "Who joined";
+    if (peopleTitle) peopleTitle.textContent = "People who joined";
+    if (peopleCopy) peopleCopy.textContent = "People who joined this event and chose to be discoverable.";
 
     const heroEl = document.querySelector(".event-hero");
     if (heroEl) heroEl.classList.add("event-hero--past");
