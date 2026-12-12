@@ -184,17 +184,17 @@ export function reachLabel(person) {
 
 /** Decode the escaped text used by vCard 3.0/4.0. */
 function unvText(value) {
-  return String(value || "").replace(/\\[nN]/g, "\\n").replace(/\\([\\,;])/g, "$1");
+  return String(value || "").replace(/\\[nN]/g, "\n").replace(/\\([\\,;])/g, "$1");
 }
 
 /** Parse one or more user-selected vCards without accessing the device address book. */
 export function parseVCards(input) {
-  const text = String(input || "").replace(/^\\uFEFF/, "");
-  const unfolded = text.replace(/\\r?\\n[ \\t]/g, "");
-  const cards = unfolded.split(/(?=BEGIN:VCARD\\s*\\r?\\n)/i).filter((part) => /BEGIN:VCARD/i.test(part) && /END:VCARD/i.test(part));
+  const text = String(input || "").replace(/^\uFEFF/, "");
+  const unfolded = text.replace(/\r?\n[ \t]/g, "");
+  const cards = unfolded.split(/(?=BEGIN:VCARD\\s*\r?\n)/i).filter((part) => /BEGIN:VCARD/i.test(part) && /END:VCARD/i.test(part));
   return cards.map((card) => {
     const fields = {};
-    for (const line of card.split(/\\r?\\n/)) {
+    for (const line of card.split(/\r?\n/)) {
       const colon = line.indexOf(":");
       if (colon < 1) continue;
       const left = line.slice(0, colon).split(";");
