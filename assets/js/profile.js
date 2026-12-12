@@ -292,6 +292,8 @@ async function init() {
   const profileId  = rawProfileId && UUID_RE.test(rawProfileId) ? rawProfileId : null;
   const eventId    = rawEventId   && UUID_RE.test(rawEventId)   ? rawEventId   : null;
   const fromConnections = params.get("from") === "connections";
+  const fromPeopleList = params.get("from") === "people";
+  const fromPeopleJourney = fromConnections || fromPeopleList;
 
   trackPageView({ profileId: profileId ?? undefined, eventId: eventId ?? undefined });
 
@@ -319,7 +321,7 @@ async function init() {
     eventName = event?.name ?? null;
   }
 
-  renderProfile(rows[0], eventId, eventName, { relationshipMode: fromConnections });
+  renderProfile(rows[0], eventId, eventName, { relationshipMode: fromPeopleJourney });
   const publicCardPromise = fetchProfileCard(supabase, profileId);
   publicCardPromise.then((card) => renderCardFacts(document.getElementById("profileCardFacts"), card));
 
@@ -333,7 +335,7 @@ async function init() {
     });
     if (!ctxErr && ctx) {
       let events = [];
-      if (fromConnections) {
+      if (fromPeopleJourney) {
         const { data, error } = await supabase.rpc("get_relationship_event_history", {
           p_other_profile_id: profileId,
         });
@@ -342,7 +344,7 @@ async function init() {
       }
       // Preserve existing summary if the new event-history RPC is unavailable.
       const merged = events.length ? {...ctx,...summarizeRelationshipEvents(events)} : ctx;
-      renderRelationshipContext(merged, { relationshipMode: fromConnections, profileId, eventId, eventRecords:events.length>0 });
+      renderRelationshipContext(merged, { relationshipMode: fromPeopleJourney, profileId, eventId, eventRecords:events.length>0 });
       if (fromConnections) renderEncounterEvents(events);
       const history = document.getElementById("profileHistory");
       if (history) history.hidden = document.getElementById("profileRelContext").hidden;
@@ -360,6 +362,10 @@ async function init() {
       // Use style.display rather than .hidden because .btn { display: inline-block }
       // has higher specificity than the UA [hidden] attribute rule.
       const backBtn    = document.getElementById("profileBackBtn");
+      if (backBtn && fromPeopleList) {
+        backBtn.href = "/people/connections/";
+        backBtn.textContent = "← Your connections";
+      }
       const openBtn    = document.getElementById("profileOpenAppBtn");
       const getAppLink = document.getElementById("profileGetAppLink");
       const fallback   = document.getElementById("profileGetAppFallback");
