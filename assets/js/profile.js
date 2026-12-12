@@ -345,19 +345,19 @@ async function init() {
       // Preserve existing summary if the new event-history RPC is unavailable.
       const merged = events.length ? {...ctx,...summarizeRelationshipEvents(events)} : ctx;
       renderRelationshipContext(merged, { relationshipMode: fromPeopleJourney, profileId, eventId, eventRecords:events.length>0 });
-      if (fromConnections) renderEncounterEvents(events);
+      if (fromPeopleJourney) renderEncounterEvents(events);
       const history = document.getElementById("profileHistory");
       if (history) history.hidden = document.getElementById("profileRelContext").hidden;
       const summary = document.getElementById("profileHistorySummary");
       if (summary && events.length) summary.textContent = `Connection history · ${events.length} event ${events.length === 1 ? "record" : "records"}`;
     }
 
-    if (fromConnections) {
+    if (fromPeopleJourney) {
       const publicCard = await publicCardPromise;
       renderAddToContacts(rows[0], profileId, publicCard, ctx || {});
     }
 
-    if (fromConnections) {
+    if (fromPeopleJourney) {
       // Swap app-install CTAs for a back link when arriving from the connections list.
       // Use style.display rather than .hidden because .btn { display: inline-block }
       // has higher specificity than the UA [hidden] attribute rule.
