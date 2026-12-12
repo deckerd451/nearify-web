@@ -192,6 +192,7 @@ function renderAddToContacts(profile, profileId, card, context = {}) {
   const contact = {
     name: profile.name || "Nearify member",
     building: card?.building || "",
+    note: card?.looking_for ? `Looking for: ${card.looking_for}` : "",
     avatar_url: profile.avatar_url || "",
     profile_url: `https://nearify.org/profile/${encodeURIComponent(profileId)}/`,
     where: context.first_encounter_event_name ? `met at ${context.first_encounter_event_name}` : "",
