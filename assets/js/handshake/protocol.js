@@ -24,6 +24,7 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 export function cleanCard(card) {
   const name = String(card?.name ?? "").replace(CONTROL, "").trim().slice(0, 40);
   const building = String(card?.building ?? "").replace(CONTROL, "").trim().slice(0, 80);
+  if (!name) return null;
   const safeUrl = (value, hostOnly = false) => {
     try {
       const url = new URL(String(value || ""));
