@@ -1162,7 +1162,7 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
     if (gate) {
       const msg = gate.querySelector(".attendee-gate-message");
       if (msg) msg.textContent = currentUser
-        ? "Attend this event to discover people who choose to be visible."
+        ? "Join this event to discover people who choose to be visible."
         : "Sign in and join this event to discover people who choose to be visible.";
       gate.style.display = "";
     }
@@ -1404,7 +1404,7 @@ function injectJsonLd(event, isPast) {
     "@context": "https://schema.org",
     "@type": "Event",
     "name": event.name,
-    "description": event.description || `Connect with attendees at ${event.name} in real time.`,
+    "description": event.description || `Discover people who joined ${event.name} and opted in to connect.`,
     "url": `https://nearify.org/events/event.html?slug=${encodeURIComponent(event.slug || event.id)}`,
     "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
     "eventStatus": "https://schema.org/EventScheduled",
