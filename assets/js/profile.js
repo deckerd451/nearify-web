@@ -35,36 +35,50 @@ function renderConfirmRelationshipButton(profileId, eventId) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "profile-rel-confirm-btn";
-  const originalText = "Save them back";
+  const originalText = "Save back";
   btn.textContent = originalText;
+
+  const errorEl = document.createElement("p");
+  errorEl.className = "profile-rel-context-status";
+  errorEl.setAttribute("role", "alert");
+  errorEl.hidden = true;
 
   btn.addEventListener("click", async () => {
     if (btn.disabled) return;
     btn.disabled = true;
     btn.textContent = "Saving…";
+    errorEl.hidden = true;
+    errorEl.textContent = "";
 
-    const { data: result, error } = await supabase.rpc("confirm_relationship", {
-      p_other_profile_id: profileId,
-      p_source_event_id: eventId ?? null,
-      p_source_intel_id: null,
-    });
+    try {
+      const { data: result, error } = await supabase.rpc("confirm_relationship", {
+        p_other_profile_id: profileId,
+        p_source_event_id: eventId ?? null,
+        p_source_intel_id: null,
+      });
 
-    if (error) {
+      if (error) throw error;
+
+      const newStatus = result?.status === "confirmed" ? "confirmed" : "proposed_by_me";
+      const statusEl = document.createElement("p");
+      statusEl.className = "profile-rel-context-status";
+      statusEl.textContent = newStatus === "confirmed"
+        ? "Saved in Event connections"
+        : "You saved them — waiting for them to save you back";
+      btn.replaceWith(statusEl);
+      errorEl.remove();
+    } catch (err) {
+      logger.warn("[Profile] Could not save relationship:", err?.message || err);
       btn.disabled = false;
       btn.textContent = originalText;
-      return;
+      errorEl.textContent = "Couldn't save. Please try again.";
+      errorEl.hidden = false;
     }
-
-    const newStatus = result?.status === "confirmed" ? "confirmed" : "proposed_by_me";
-    const statusEl = document.createElement("p");
-    statusEl.className = "profile-rel-context-status";
-    statusEl.textContent = newStatus === "confirmed"
-      ? "Saved in Event connections"
-      : "You saved them — waiting for them to save you back";
-    btn.replaceWith(statusEl);
   });
 
-  return btn;
+  const wrap = document.createElement("div");
+  wrap.append(btn, errorEl);
+  return wrap;
 }
 
 function renderEncounterEvents(events) {
