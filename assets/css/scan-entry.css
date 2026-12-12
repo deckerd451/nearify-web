@@ -8,7 +8,11 @@
  .nav .nav-hamburger {flex-shrink:0}
 }
 @media(max-width:720px) {
- .nav .nav-user-name,.nav .nav-user-chevron {display:none}
+ /* Keep the account name and photo; make Scan QR a compact icon action. */
+ .nav .nav-scan-link {width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0;border-radius:12px}
+ .nav .nav-scan-link span {display:none}
+ .nav .nav-scan-link svg {width:20px;height:20px}
+ .nav .nav-user-name,.nav .nav-user-chevron {display:inline-block}
  .nav .nav-user-wrapper {margin-left:0;align-self:center}
  .nav .nav-user {min-width:44px;min-height:44px;box-sizing:border-box;justify-content:center;padding:5px}
  .nav .nav-links {gap:0;flex-shrink:0}
