@@ -213,11 +213,8 @@ function renderSummaryPreview(event) {
 
   // Available logistics — only fields that already exist on the event.
   const rows = [];
-  const organizerName = event.organizer_name || event.organizer || event.host || event.host_name;
   if (event.parking) rows.push(["Parking", event.parking]);
   if (event.ends_at) rows.push(["Ends", formatDateTime(event.ends_at)]);
-  if (organizerName) rows.push(["Organizer", organizerName]);
-  if (event.location) rows.push(["Location", event.location]);
 
   // Nothing to show at all → keep the preview hidden.
   if (!desc && !rows.length) {
