@@ -49,6 +49,7 @@ describe('account store', () => {
     expect(toRow(person)).toEqual({ client_id: 'c1', name: 'Maya', met_where: null, note: 'launch', saved_at: '2026-11-18T15:00:00Z', reach: null, phone: '8435550134', email: 'maya@example.org', organization: 'Studio', website: 'https://example.org' });
     expect(toRow(person, { withReach: false })).not.toHaveProperty('reach');
     expect(fromRow(toRow(person))).toEqual(person);
+    expect(fromRow({ client_id: 'old', name: 'Legacy', reach: 'legacy@example.org', saved_at: 'x' })).toMatchObject({ email: 'legacy@example.org', phone: '', website: '' });
     const upsert = vi.fn().mockResolvedValue({ error: null });
     const store = createAccountStore({ from: () => ({ upsert }) });
     expect(await store.importAll([person, { ...person, id: 'c2' }])).toBe(2);
