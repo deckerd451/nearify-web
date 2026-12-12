@@ -158,6 +158,22 @@ describe("handshakes", () => {
     expect(alex.invites).toHaveLength(0);
   });
 
+  it("refreshes a connected person's shared card when it changes", async () => {
+    const mail = memoryMailbox();
+    const alex = await person("Alex");
+    const sam = await person("Sam");
+    await connect(alex, sam, mail);
+    await P.updateCard(alex, mail, {
+      name: "Alex", avatar_url: "https://cdn.example.org/alex.jpg",
+      profile_url: "https://nearify.org/profile/123/"
+    });
+    await P.check(sam, mail);
+    expect(sam.people[alex.me.pub].card).toMatchObject({
+      name: "Alex", avatar_url: "https://cdn.example.org/alex.jpg",
+      profile_url: "https://nearify.org/profile/123/"
+    });
+  });
+
   it("shares a public profile photo and profile link with the card", async () => {
     const alex = await P.setUp(P.emptyState(), {
       name: "Alex", building: "Plant sensor",
