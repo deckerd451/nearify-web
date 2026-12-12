@@ -6,7 +6,7 @@
 import * as P from "./protocol.js";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
-import { buildVCard, reachActions, vCardFileName } from "../reach.js?v=20261212-contactcard1";
+import { buildVCard, reachActions, vCardFileName } from "../reach.js?v=20261212-contactcard2";
 import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js";
 import { loadState, saveState, deleteEverything, askToKeep } from "./store.js";
 
@@ -104,6 +104,8 @@ function contactFor(person) {
     reach: person.reach,
     where: person.via ? `introduced by ${person.via.name}, through Nearify Handshakes` : "in person, through Nearify Handshakes",
     building: person.card.building || "",
+    avatar_url: person.card.avatar_url || "",
+    profile_url: person.card.profile_url || "",
   };
 }
 
@@ -466,7 +468,7 @@ async function start() {
   if (account) {
     accountProfile = await account.profile().catch(() => null);
     if (accountProfile?.name) {
-      const canonical = { name: accountProfile.name, building: accountProfile.building || "" };
+      const canonical = { name: accountProfile.name, building: accountProfile.building || "", avatar_url: accountProfile.avatar_url || "", profile_url: accountProfile.profile_url || "" };
       $("hsName").value = canonical.name;
       $("hsBuilding").value = canonical.building;
       if (state.me) {
