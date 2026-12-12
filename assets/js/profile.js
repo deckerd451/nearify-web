@@ -156,9 +156,13 @@ function renderRelationshipContext(ctx, options = {}) {
     };
 
     addHistoryItem("Connection", statusText);
-    addHistoryItem(options.eventRecords ? "Earliest recorded activity" : "First meeting", first || (count > 0 ? "Recorded in your Nearify history" : null));
-    addHistoryItem(options.eventRecords ? "Latest recorded activity" : "Last encounter", last || (count > 0 ? first : null));
-    addHistoryItem(options.eventRecords ? "Event records" : "Events together", count > 0 ? `${count} ${count === 1 ? "event" : "events"}` : null);
+    // The detailed event list below is the source of truth when available;
+    // avoid repeating its count and first/last activity in summary rows.
+    if (!options.eventRecords) {
+      addHistoryItem("First meeting", first || (count > 0 ? "Recorded in your Nearify history" : null));
+      addHistoryItem("Last encounter", last || (count > 0 ? first : null));
+      addHistoryItem("Events together", count > 0 ? `${count} ${count === 1 ? "event" : "events"}` : null);
+    }
     addHistoryItem("Shared intent", ctx.shared_intent && INTENT_LABELS[ctx.shared_intent] ? INTENT_LABELS[ctx.shared_intent] : null);
 
     if (list.children.length) el.appendChild(list);
@@ -183,12 +187,16 @@ function renderRelationshipContext(ctx, options = {}) {
 
   const narrativeEl = document.getElementById("profileRelNarrative");
   if (narrativeEl) {
-    const sentences = options.eventRecords
-      ? [`This connection is linked to ${count} event ${count === 1 ? "record" : "records"}. QR saves record a saved connection, not attendance together.`]
-      : buildRelationshipNarrative(ctx);
-    if (sentences.length) {
-      narrativeEl.textContent = sentences.join(" ");
-      narrativeEl.hidden = false;
+    // People profiles already show structured history and/or linked event
+    // records. A second narrative repeats the same facts.
+    narrativeEl.textContent = "";
+    narrativeEl.hidden = relationshipMode;
+    if (!relationshipMode) {
+      const sentences = buildRelationshipNarrative(ctx);
+      if (sentences.length) {
+        narrativeEl.textContent = sentences.join(" ");
+        narrativeEl.hidden = false;
+      }
     }
   }
 
