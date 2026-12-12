@@ -15,7 +15,7 @@ export function mountProfileFollowUp(profileId,userId) {
       try{const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href}});if(error)throw error;}
       catch{status.textContent='Sign-in could not start. Please try again.';signIn.disabled=false;}
     };
-    root.replaceChildren(el('h2','Follow up'),el('p','Sign in to connect and message on the web. No iPhone app required.'),signIn,status);
+    root.replaceChildren(el('h2','Stay in touch'),el('p','Sign in to connect and message on the web. No iPhone app required.'),signIn,status);
     return;
   }
   let busy=false,active=true,version=0;
@@ -39,7 +39,7 @@ export function mountProfileFollowUp(profileId,userId) {
     const canKeepPrivateNotes=!['none','incoming','blocked'].includes(state.status);
     const preservedContext=canKeepPrivateNotes?root.querySelector('.private-context[data-contact-editing],.private-context[open]'):null;
     const contactsOpen=!!root.querySelector('.profile-contact-options')?.open;
-    root.hidden=false;root.replaceChildren(el('h2','Follow up'),el('p',state.can_message?'Continue here, or keep a private reminder for next time.':FOLLOW_UP_COPY[state.status]||FOLLOW_UP_COPY.none));
+    root.hidden=false;root.replaceChildren(el('h2','Stay in touch'),el('p',state.can_message?'Message them here, or save a private reminder for next time.':FOLLOW_UP_COPY[state.status]||FOLLOW_UP_COPY.none));
     if(!canKeepPrivateNotes&&['none','incoming'].includes(state.status)){
       root.append(el('p','Save or accept this connection first to add private notes.'));
     }
@@ -57,10 +57,6 @@ export function mountProfileFollowUp(profileId,userId) {
       actions.append(button('Withdraw invitation',()=>action('web_contact_action',{p_other:profileId,p_action:'withdraw'})));
     }
     if(state.conversation_id&&!state.can_message){const a=el('a','View conversation','btn secondary');a.href='/messages/?conversation='+encodeURIComponent(state.conversation_id);actions.append(a);}
-    // Keep the general inbox link only when this profile has no direct conversation action.
-    if(!state.can_message&&!state.conversation_id){
-      const inbox=el('a','Messages','followup-inbox-link');inbox.href='/messages/';actions.append(inbox);
-    }
     root.append(actions);
     const privatePanel=canKeepPrivateNotes?(preservedContext||appendPrivateContext(root,profileId,()=>active)):null;
     if(preservedContext)root.append(preservedContext);
@@ -69,7 +65,7 @@ export function mountProfileFollowUp(profileId,userId) {
       actions.append(reminder);
     }
     const contactOptions=el('details',null,'profile-contact-options');contactOptions.open=contactsOpen;
-    contactOptions.append(el('summary','Contact options and sharing'));
+    contactOptions.append(el('summary','Contact details'));
     if(state.contact){
       const links=safeContactLinks(state.contact);const contactActions=el('div',null,'followup-actions');
       for(const link of links){const a=el('a',link.label,'btn secondary');a.href=link.href;if(['website','linkedin'].includes(link.kind)){a.target='_blank';a.rel='noopener noreferrer';}contactActions.append(a);}
@@ -91,7 +87,7 @@ export function mountProfileFollowUp(profileId,userId) {
     if(!active||busy||refreshPending||root.querySelector('[data-contact-editing]')||document.hidden)return;refreshPending=true;
     const requestVersion=version;
     try {const state=await followUpRpc(supabase,'web_followup_state',{p_other:profileId});if(active&&version===requestVersion)render(state);}
-    catch {if(active&&!root.children.length){root.hidden=false;root.append(el('h2','Follow up'),el('p','Follow-up is temporarily unavailable.'),button('Try again',refresh));}}
+    catch {if(active&&!root.children.length){root.hidden=false;root.append(el('h2','Stay in touch'),el('p','Follow-up is temporarily unavailable.'),button('Try again',refresh));}}
     finally {refreshPending=false;}
   }
   refresh();
