@@ -10,7 +10,7 @@
   <meta name="robots" content="noindex" />
 
   <link rel="stylesheet" href="../assets/css/styles.css?v=20261101-mobile1" />
-
+  
   <style>
     .people-switcher { max-width: 860px; margin: 22px auto 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 5px; border: 1px solid var(--color-border-subtle); border-radius: 14px; background: rgba(255,255,255,.025); }
     .people-switcher a { display:flex; align-items:center; justify-content:center; min-height:44px; padding:9px 12px; border-radius:10px; color:var(--color-text-secondary); text-decoration:none; text-align:center; font-size:14px; font-weight:600; line-height:1.25; }
@@ -208,6 +208,7 @@
       .connection-row-event { max-width: 100%; white-space: normal; }
     }
   </style>
+  <link rel="stylesheet" href="../assets/css/people.css?v=20261212-cohesive1" />
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
 <link rel="stylesheet" href="../assets/css/follow-up.css?v=20261106-ambient1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&display=swap" />
@@ -238,6 +239,7 @@
       <a href="/connections/" aria-current="page">People you’ve met</a>
       <a href="/people/connections/">Your connections</a>
     </nav>
+    <a class="people-home-link" href="/people/">People</a>
     <div class="connections-page-header">
       <div class="connections-page-kicker">People</div>
       <h1>People you've met</h1>
@@ -260,7 +262,7 @@
 
     <!-- Load error -->
     <div id="connectionsErrorState" style="display:none;" role="alert">
-      <p>We couldn’t load your Event connections. Check your connection and try again.</p>
+      <p>We couldn’t load the people you’ve saved. Check your connection and try again.</p>
       <button id="connectionsRetryBtn" class="btn primary" type="button">Try again</button>
     </div>
 

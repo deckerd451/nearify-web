@@ -1,0 +1,88 @@
+/* Shared visual language for the People hub and both lists. */
+.people-page,
+.connections-page,
+.direct-page {
+  color: var(--color-text-primary, #fff);
+}
+.people-page h1,
+.connections-page-header h1,
+.direct-page h1,
+.people-group h2,
+.connection-row-name,
+.direct-name {
+  color: #f7f7ff;
+}
+.people-intro,
+.people-group p,
+.connections-page-subhead,
+.direct-lede,
+.connection-row-meta,
+.connections-search label,
+.connections-search-status,
+.direct-meta,
+.direct-state,
+#connectionsAuthState p,
+#connectionsEmptyState p {
+  color: #c0c4dc;
+}
+.people-group span,
+.connections-page-kicker,
+.people-home-link,
+.direct-back {
+  color: #c5b8ff;
+}
+.people-switcher {
+  border-color: rgba(197,184,255,.28);
+  background: #15182a;
+}
+.people-switcher a {
+  color: #d0d2e5;
+}
+.people-switcher a[aria-current="page"] {
+  background: #34304f;
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(197,184,255,.55) inset;
+}
+.people-home-link {
+  display: inline-block;
+  max-width: 860px;
+  margin: 0 auto 4px;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.people-home-link:hover,
+.direct-back:hover {
+  color: #e2dcff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.people-group,
+.connection-row,
+.direct-person,
+.direct-state {
+  border-color: rgba(197,184,255,.18);
+}
+.people-group:focus-visible,
+.connection-row:focus-visible,
+.direct-person:focus-visible,
+.people-switcher a:focus-visible {
+  outline: 3px solid #c5b8ff;
+  outline-offset: 3px;
+}
+.connections-search input,
+.direct-search {
+  border-color: rgba(197,184,255,.32);
+}
+.connections-search input::placeholder,
+.direct-search::placeholder {
+  color: #aeb4d0;
+  opacity: 1;
+}
+.connection-row-arrow,
+.direct-arrow {
+  color: #c0c4dc;
+}
+@media (max-width: 640px) {
+  .people-home-link { margin-left: 16px; }
+}
