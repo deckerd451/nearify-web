@@ -59,7 +59,7 @@ function renderConfirmRelationshipButton(profileId, eventId) {
     const statusEl = document.createElement("p");
     statusEl.className = "profile-rel-context-status";
     statusEl.textContent = newStatus === "confirmed"
-      ? "Saved in My Connections"
+      ? "Saved in Event connections"
       : "You saved them — waiting for them to save you back";
     btn.replaceWith(statusEl);
   });
@@ -99,7 +99,7 @@ function renderRelationshipContext(ctx, options = {}) {
   if (!status && count === 0 && !ctx.shared_intent) { el.hidden = true; return; }
 
   const statusLabels = {
-    confirmed:         "Saved in My Connections",
+    confirmed:         "Saved in Event connections",
     proposed_by_me:    "You saved them — waiting for them to save you back",
     proposed_by_them:  "They saved you and want to stay in touch",
     ghost_claimed:     "You saved each other at this event",

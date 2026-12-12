@@ -102,7 +102,7 @@ function contactFor(person) {
   return {
     name: person.card.name,
     reach: person.reach,
-    where: person.via ? `introduced by ${person.via.name}, through Nearify Handshakes` : "in person, through Nearify Handshakes",
+    where: person.via ? `introduced by ${person.via.name}, through Nearify` : "in person, through Nearify",
     building: person.card.building || "",
     avatar_url: person.card.avatar_url || "",
     profile_url: person.card.profile_url || "",
