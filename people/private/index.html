@@ -17,6 +17,13 @@
     .private-contacts-head { margin-bottom: 16px; }
     .private-contacts-head h2 { margin: 0; font-size: 19px; color: #f7f7ff; }
     .private-contacts-add { display: block; margin-top: 5px; color: #c0c4dc; font-size: 13px; }
+    .private-add-form { margin: 0 0 24px; padding: 18px; border: 1px solid rgba(197,184,255,.18); border-radius: 12px; background: #171c2e; }
+    .private-add-form h3 { margin: 0 0 14px; color: #f7f7ff; font-size: 17px; }
+    .private-add-form label { display: block; margin: 12px 0 6px; color: #e5e7f2; font-size: 14px; }
+    .private-add-form input,.private-add-form textarea { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; background: #101525; color: #f7f7ff; font: inherit; }
+    .private-add-form textarea { min-height: 88px; resize: vertical; }
+    .private-add-form .btn { margin-top: 14px; }
+    .private-form-status { margin: 10px 0 0; color: #c0c4dc; font-size: 13px; }
     .private-contact { display: block; padding: 18px; border: 1px solid rgba(197,184,255,.18); border-radius: 12px; background: #171c2e; }
     .private-contact-name { margin: 0 0 6px; color: #f7f7ff; font-size: 17px; }
     .private-contact-met,.private-contact-note { margin: 6px 0; color: #c0c4dc; line-height: 1.5; overflow-wrap: anywhere; }
@@ -47,6 +54,19 @@
         <h2 id="privateContactsHeading">People you added</h2>
         <span class="private-contacts-add">Saved privately</span>
       </div>
+      <form id="privateContactForm" class="private-add-form" hidden>
+        <h3>Add a private contact</h3>
+        <label for="privateContactName">Name</label>
+        <input id="privateContactName" name="name" type="text" maxlength="80" autocomplete="name" required />
+        <label for="privateContactWhere">Where you met (optional)</label>
+        <input id="privateContactWhere" name="where" type="text" maxlength="120" placeholder="Coffee shop, work, introduction…" />
+        <label for="privateContactReach">Contact details (optional)</label>
+        <input id="privateContactReach" name="reach" type="text" maxlength="120" placeholder="Email, phone, or other way to reach them" />
+        <label for="privateContactNote">Private note (optional)</label>
+        <textarea id="privateContactNote" name="note" maxlength="500" placeholder="What would you like to remember?"></textarea>
+        <button id="privateContactSubmit" class="btn primary" type="submit">Save contact</button>
+        <p id="privateContactFormStatus" class="private-form-status" role="status" aria-live="polite" hidden></p>
+      </form>
       <p id="privateContactsLoadingState" class="private-state" role="status" aria-live="polite">Loading your private contacts…</p>
       <p id="privateContactsAuthState" class="private-state" hidden>Sign in to view your private contacts. <a href="/join/">Sign in</a>.</p>
       <p id="privateContactsEmptyState" class="private-state" hidden>You haven’t added any private contacts yet.</p>
