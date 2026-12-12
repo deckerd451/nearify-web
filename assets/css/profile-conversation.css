@@ -14,3 +14,44 @@
 
 /* Keep People-list navigation immediately available on long mobile profiles. */
 .profile-page .profile-back-link { display: inline-flex; align-self: flex-start; margin: 0 0 12px; min-height: 44px; align-items: center; }
+
+
+/* Give the full profile the width its sections are designed to use. */
+.profile-page .profile-card-wrapper {
+  max-width: 640px;
+  min-width: 0;
+}
+
+/* Keep long profiles readable and avoid vertical centering on mobile. */
+@media (max-width: 700px) {
+  .profile-page {
+    align-items: flex-start;
+    padding: 24px 16px 40px;
+  }
+
+  .profile-page .profile-paper {
+    padding: 20px;
+    column-gap: 12px;
+    margin-bottom: 20px;
+    transform: none;
+  }
+
+  .profile-page .profile-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-page .profile-rel-history-item {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .profile-page .followup-actions {
+    gap: 8px;
+  }
+
+  .profile-page .followup-actions .btn {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
