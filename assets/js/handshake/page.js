@@ -341,6 +341,7 @@ function readInvite() {
 }
 
 let account = null;
+let accountProfile = null;
 
 /** Brings people from the old "Save someone" page in this browser into Handshakes. */
 async function moveBrowserSaved() {
@@ -461,11 +462,31 @@ async function start() {
   poll();
   account = await connectAccount();
   if (account) {
-    if (!state.me) {
-      const profile = await account.profile().catch(() => null);
-      if (profile?.name && !$("hsName").value) $("hsName").value = profile.name;
-      if (profile?.building && !$("hsBuilding").value) $("hsBuilding").value = profile.building;
+    accountProfile = await account.profile().catch(() => null);
+    if (accountProfile?.name) {
+      const canonical = { name: accountProfile.name, building: accountProfile.building || "" };
+      $("hsName").value = canonical.name;
+      $("hsBuilding").value = canonical.building;
+      if (state.me) {
+        await P.setUp(state, canonical);
+        await saveState(state);
+        newInvite();
+        fillEdit();
+      }
+      $("hsSetupIdentity").hidden = false;
+      $("hsEditIdentity").hidden = false;
+      $("hsSetupIdentityNote").hidden = false;
+      $("hsEditIdentityNote").hidden = false;
+      $("hsSetupNameLabel").hidden = true;
+      $("hsSetupName").hidden = true;
+      $("hsSetupBuildingLabel").hidden = true;
+      $("hsSetupBuilding").hidden = true;
+      $("hsEditNameLabel").hidden = true;
+      $("hsEditName").hidden = true;
+      $("hsEditBuildingLabel").hidden = true;
+      $("hsEditBuilding").hidden = true;
     }
+    render();
     renderAccount();
   }
 }
