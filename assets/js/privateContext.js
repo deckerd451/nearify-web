@@ -5,7 +5,7 @@ const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=
 // Owner-only context is never copied into messages, links, analytics or exports.
 export function appendPrivateContext(root,profileId,isActive,{useOpener}={}) {
   const panel=el('details');panel.className='private-context';
-  panel.append(el('summary','Your private conversation note'));
+  panel.append(el('summary','Private notes & next step'));
   const content=el('div');panel.append(content);root.append(panel);
   let loaded=false,busy=false;
   const valid=()=>isActive()&&panel.isConnected;
@@ -30,7 +30,7 @@ export function appendPrivateContext(root,profileId,isActive,{useOpener}={}) {
       opener.onclick=()=>{if(valid())useOpener(AMBIENT_OPENER);};content.append(opener,status);return;
     }
     const label=el('label','What would you like to remember?');
-    const input=el('textarea');input.rows=3;input.maxLength=1000;input.value=note;input.setAttribute('aria-label','Private conversation note');label.append(input);
+    const input=el('textarea');input.rows=3;input.maxLength=1000;input.value=note;input.placeholder='A detail about them, what you discussed, or why you want to reconnect.';input.setAttribute('aria-label','Private conversation note');label.append(input);
     input.onfocus=()=>{panel.dataset.contactEditing='true';};
     input.oninput=()=>{panel.dataset.contactEditing='true';status.textContent='';};
     const intentionLabel=el('label','Next time we talk… (optional)');
@@ -61,7 +61,7 @@ export function appendPrivateContext(root,profileId,isActive,{useOpener}={}) {
       finally{busy=false;if(valid())feedback.disabled=false;}
     };
     content.append(feedback);
-    content.append(label,intentionLabel,el('p','Example: Send the demo. Clear both fields and save to delete private context.'),save,status);
+    content.append(label,intentionLabel,el('p','Example next step: Send the demo. Clear both fields and save to delete these private notes.'),save,status);
     if(intention){
       const done=el('button',completed?'Intention completed':'Mark intention done');done.type='button';done.className='btn secondary';done.disabled=completed;
       done.onclick=async()=>{
