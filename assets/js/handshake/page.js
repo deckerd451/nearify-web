@@ -436,7 +436,7 @@ async function start() {
     e.preventDefault();
     let shared = 0;
     act(async () => {
-      await P.setUp(state, { name: $("hsEditName").value, building: $("hsEditBuilding").value });
+      await P.updateCard(state, mailbox, { ...state.me.card, name: $("hsEditName").value, building: $("hsEditBuilding").value });
       shared = await P.setReach(state, mailbox, $("hsEditReach").value);
       newInvite();
       fillEdit();
@@ -472,7 +472,7 @@ async function start() {
       $("hsName").value = canonical.name;
       $("hsBuilding").value = canonical.building;
       if (state.me) {
-        await P.setUp(state, canonical);
+        await P.updateCard(state, mailbox, canonical);
         await saveState(state);
         newInvite();
         fillEdit();
