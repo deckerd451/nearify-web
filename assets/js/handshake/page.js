@@ -6,7 +6,7 @@
 import * as P from "./protocol.js";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
-import { buildVCard, reachActions, vCardFileName } from "../reach.js";
+import { buildVCard, reachActions, vCardFileName } from "../reach.js?v=20261212-contactcard1";
 import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js";
 import { loadState, saveState, deleteEverything, askToKeep } from "./store.js";
 
@@ -76,10 +76,8 @@ function personRow(pub, person) {
       if (!confirm(`Remove ${person.card.name}? They aren't told, and they can no longer reach you here.`)) return;
       act(async () => P.forget(state, pub), `Removed ${person.card.name}. They weren't told.`);
     } } }));
-    if (person.reach) {
-      row.append(el("p", { class: "hs-reach", text: person.reach }));
-      row.append(contactActions(contactFor(person)));
-    }
+    if (person.reach) row.append(el("p", { class: "hs-reach", text: person.reach }));
+    row.append(contactActions(contactFor(person)));
     const others = Object.entries(state.people).filter(([p, o]) => p !== pub && o.status === "connected");
     if (others.length) {
       const select = el("select", { class: "hs-select", "aria-label": `Introduce ${person.card.name} to` },
@@ -105,7 +103,7 @@ function contactFor(person) {
     name: person.card.name,
     reach: person.reach,
     where: person.via ? `introduced by ${person.via.name}, through Nearify Handshakes` : "in person, through Nearify Handshakes",
-    note: person.card.building ? `Building: ${person.card.building}` : "",
+    building: person.card.building || "",
   };
 }
 
@@ -137,10 +135,8 @@ function noteRow(id, note) {
   row.append(el("p", { class: "hs-kicker", text: "Not on Nearify · only you can see this" }), el("p", { class: "nf-name hs-person-name", text: note.name }));
   if (note.where) row.append(el("p", { class: "hs-person-building", text: `Met ${note.where}` }));
   if (note.note) row.append(el("p", { class: "hs-ask-text", text: note.note }));
-  if (note.reach) {
-    row.append(el("p", { class: "hs-reach", text: note.reach }));
-    row.append(contactActions({ name: note.name, reach: note.reach, where: note.where || "", note: note.note || "" }));
-  }
+  if (note.reach) row.append(el("p", { class: "hs-reach", text: note.reach }));
+  row.append(contactActions({ name: note.name, reach: note.reach, where: note.where || "", note: note.note || "" }));
   row.append(el("div", { class: "hs-actions hs-remove-row" }, el("button", { type: "button", class: "hs-link", text: "Remove", on: { click: () => {
     if (confirm(`Remove your note about ${note.name}?`)) act(async () => P.removeNote(state, id), "Note removed.");
   } } })));
