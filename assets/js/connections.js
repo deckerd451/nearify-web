@@ -182,7 +182,9 @@ function renderConnection(conn) {
 
   li.appendChild(link);
 
-  const labelText = conn.messaging_approved ? "Connected on Nearify" : stateLabelText(state);
+  // Show the durable event-save relationship, not messaging approval.
+  // Messaging permission is separate and must not imply a mutual connection.
+  const labelText = stateLabelText(state);
   if (labelText) {
     const aside = document.createElement("div");
     aside.className = "connection-row-aside";
