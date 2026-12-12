@@ -42,14 +42,19 @@
     <a class="people-home-link" href="/people/">People</a>
     <h1>Private contacts</h1>
     <p class="private-lede">People you added yourself, separate from event saves and Nearify connections. Your notes and contact details are visible only to you.</p>
-    <section id="privateContactsSection" class="private-contacts" aria-labelledby="privateContactsHeading" hidden>
+    <section id="privateContactsSection" class="private-contacts" aria-labelledby="privateContactsHeading">
       <div class="private-contacts-head">
         <h2 id="privateContactsHeading">People you added</h2>
         <span class="private-contacts-add">Saved privately</span>
       </div>
+      <p id="privateContactsLoadingState" class="private-state" role="status" aria-live="polite">Loading your private contacts…</p>
       <p id="privateContactsAuthState" class="private-state" hidden>Sign in to view your private contacts. <a href="/join/">Sign in</a>.</p>
       <p id="privateContactsEmptyState" class="private-state" hidden>You haven’t added any private contacts yet.</p>
-      <ul id="privateContactsList" class="connections-list" role="list"></ul>
+      <div id="privateContactsErrorState" class="private-state" role="alert" hidden>
+        <p>We couldn’t load your private contacts. Check your connection and try again.</p>
+        <button id="privateContactsRetry" class="btn primary" type="button">Try again</button>
+      </div>
+      <ul id="privateContactsList" class="connections-list" role="list" hidden></ul>
     </section>
   </main>
   <footer class="footer">
@@ -57,6 +62,6 @@
     <p>© 2026 Nearify</p>
   </footer>
   <script type="module" src="../../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
-  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-privatecontacts1"></script>
+  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-privatecontacts2"></script>
 </body>
 </html>
