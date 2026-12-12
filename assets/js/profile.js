@@ -8,6 +8,7 @@ import { logger } from "./logger.js";
 import { fetchProfileCard, renderCardFacts } from "./profileCard.js?v=20261118-card1";
 import { summarizeRelationshipEvents, relationshipEventLabel } from "./relationshipEventHistory.js";
 import { INTENT_LABELS, buildRelationshipNarrative } from "./profileNarrative.js";
+import { buildVCard, vCardFileName } from "./reach.js?v=20261212-contactcard2";
 
 function getInitials(name) {
   if (!name) return "?";
@@ -185,6 +186,36 @@ function renderRelationshipContext(ctx, options = {}) {
   el.hidden = false;
 }
 
+function renderAddToContacts(profile, profileId, card, context = {}) {
+  const actions = document.querySelector(".profile-actions");
+  if (!actions || actions.querySelector("#profileAddToContacts")) return;
+  const contact = {
+    name: profile.name || "Nearify member",
+    building: card?.building || "",
+    note: card?.looking_for ? `Looking for: ${card.looking_for}` : "",
+    avatar_url: profile.avatar_url || "",
+    profile_url: `https://nearify.org/profile/${encodeURIComponent(profileId)}/`,
+    where: context.first_encounter_event_name ? `met at ${context.first_encounter_event_name}` : "",
+  };
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "profileAddToContacts";
+  button.className = "btn primary";
+  button.textContent = "Add to Contacts";
+  button.addEventListener("click", () => {
+    const blob = new Blob([buildVCard(contact)], { type: "text/vcard;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = vCardFileName(contact);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  actions.insertBefore(button, actions.firstChild);
+}
+
 function renderProfile(profile, eventId, eventName, options = {}) {
   const name     = profile.name || "Attendee";
   const initials = getInitials(name);
@@ -275,7 +306,8 @@ async function init() {
   }
 
   renderProfile(rows[0], eventId, eventName, { relationshipMode: fromConnections });
-  fetchProfileCard(supabase, profileId).then((card) => renderCardFacts(document.getElementById("profileCardFacts"), card));
+  const publicCardPromise = fetchProfileCard(supabase, profileId);
+  publicCardPromise.then((card) => renderCardFacts(document.getElementById("profileCardFacts"), card));
 
   // Load relationship context for authenticated viewers (non-blocking)
   const user = await getCurrentUser();
@@ -302,6 +334,11 @@ async function init() {
       if (history) history.hidden = document.getElementById("profileRelContext").hidden;
       const summary = document.getElementById("profileHistorySummary");
       if (summary && events.length) summary.textContent = `Connection history · ${events.length} event ${events.length === 1 ? "record" : "records"}`;
+    }
+
+    if (fromConnections) {
+      const publicCard = await publicCardPromise;
+      renderAddToContacts(rows[0], profileId, publicCard, ctx || {});
     }
 
     if (fromConnections) {
