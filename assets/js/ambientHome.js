@@ -11,7 +11,7 @@ export function mountAmbientHome(){
   root.replaceChildren();root.hidden=false;root.dataset.homeState=kind;
   const card=el('section');card.className='private-context home-value-card';
   const label=el('p',eyebrow);label.className='home-value-eyebrow';
-  card.append(label,el('h1',title));root.append(card);return card;
+  card.append(label,el('h2',title));root.append(card);return card;
  }
  function detail(card,text,secondary=false){
   const p=el('p',text);p.className=secondary?'home-value-support':'home-value-detail';card.append(p);
