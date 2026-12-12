@@ -35,7 +35,7 @@ export async function connectAccount() {
     const saved = createAccountStore(supabase);
     return {
       async profile() {
-        const { data: row } = await supabase.from("profiles").select("name, building").eq("user_id", userId).maybeSingle();
+        const { data: row } = await supabase.from("profiles").select("name, avatar_url, building").eq("user_id", userId).maybeSingle();
         return row || null;
       },
       listSaved: () => saved.list(),
