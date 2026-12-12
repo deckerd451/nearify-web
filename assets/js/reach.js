@@ -144,6 +144,20 @@ export function buildVCard(person) {
   }).join("\r\n") + "\r\n";
 }
 
+/** Starts a browser download of a contact card. The caller owns user feedback. */
+export function downloadVCard(person) {
+  const blob = new Blob([buildVCard(person)], { type: "text/vcard;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = vCardFileName(person);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return link.download;
+}
+
 export function vCardFileName(person) {
   const slug = (person.name || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   return `${slug || "contact"}.vcf`;
