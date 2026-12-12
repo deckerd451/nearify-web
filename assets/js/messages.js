@@ -54,7 +54,7 @@ async function loadThread(){
   currentThread=data;
   $('threadPanel').hidden=false;$('threadPlaceholder').hidden=true;
   $('threadName').textContent=data.name||'Nearify member';
-  $('threadProfile').href='/profile.html?id='+encodeURIComponent(data.profile_id)+'&from=connections';
+  $('threadProfile').href='/profile.html?id='+encodeURIComponent(data.profile_id)+'&from=people';
   $('blockContact').textContent=data.blocked_by_you?'Unblock contact':'Block contact';
   $('messageComposer').hidden=!data.can_message;$('threadGate').hidden=!!data.can_message;
   const previousContext=$('threadPrivateContext');
