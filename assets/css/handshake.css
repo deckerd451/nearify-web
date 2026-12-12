@@ -165,6 +165,7 @@
 
 /* QR presentation: show only the scannable code, not the people list. */
 .hs-qr-only .hs-head,
+.hs-qr-only #hsSetupForm,
 .hs-qr-only .hs-status,
 .hs-qr-only #hsCount,
 .hs-qr-only #hsList,
