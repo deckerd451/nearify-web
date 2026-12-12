@@ -279,7 +279,13 @@ function render() {
   const building = state.me.card.building || "";
   $("hsMyBuilding").textContent = building;
   $("hsBuildingGroup").hidden = !building;
-  $("hsMyAvatar").textContent = state.me.card.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] || "").join("").toUpperCase();
+  const avatar = $("hsMyAvatar");
+  if (accountProfile?.avatar_url && /^https:\/\//.test(accountProfile.avatar_url)) {
+    const image = el("img", { src: accountProfile.avatar_url, alt: "", class: "hs-my-avatar-image" });
+    avatar.replaceChildren(image);
+  } else {
+    avatar.textContent = state.me.card.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] || "").join("").toUpperCase();
+  }
   const order = { request: 0, offered: 1, sent: 2, accepted: 2, connected: 3 };
   const entries = Object.entries(state.people).sort(([, a], [, b]) => order[a.status] - order[b.status] || b.since - a.since);
   const notes = Object.entries(state.notes || {}).sort(([, a], [, b]) => b.savedAt - a.savedAt);
