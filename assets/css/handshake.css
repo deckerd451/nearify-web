@@ -161,3 +161,19 @@
 .hs-asks .hs-count { margin-top: 32px; }
 .hs-settings > .hs-more { margin-top: 14px; padding: 0 0 0 4px; background: none; }
 .hs-settings > .hs-more > summary { font-weight: 500; }
+
+
+/* QR presentation: show only the scannable code, not the people list. */
+.hs-qr-only .hs-head,
+.hs-qr-only .hs-status,
+.hs-qr-only #hsCount,
+.hs-qr-only #hsList,
+.hs-qr-only #hsEmpty,
+.hs-qr-only #hsAddNote,
+.hs-qr-only #hsAsks,
+.hs-qr-only #hsAccount,
+.hs-qr-only .hs-settings { display: none !important; }
+.hs-qr-only .hs-page { max-width: 420px; padding-top: 24px; }
+.hs-qr-only .hs-flip { margin-bottom: 0; }
+.hs-qr-only .hs-card-back { min-height: 340px; justify-content: center; }
+.hs-qr-only .hs-qr { width: min(236px, 70vw); height: min(236px, 70vw); }
