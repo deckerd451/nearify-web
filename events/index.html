@@ -315,7 +315,7 @@
           '<span class="momentum-count">' + escapeHtml(relationshipReason) + '</span>' +
           '</div>';
       } else if (count > 0) {
-        const countLabel = past ? count + " attended" : count + " attending";
+        const countLabel = count + " on the attendee list";
         const flavor = !past ? buildFlavorText(intentMap, count) : "";
         momentumHtml = '<div class="event-card-momentum">' +
           '<span class="momentum-count">' + escapeHtml(countLabel) + '</span>' +
