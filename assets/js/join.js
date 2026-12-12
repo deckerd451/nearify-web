@@ -1249,9 +1249,9 @@ function updateClaimButtonCount(count) {
   const claimActions = btn.closest(".guest-joined-actions");
   if (claimActions) claimActions.hidden = count === 0;
   if (count > 0) {
-    btn.textContent = "Save connections to my Nearify account";
+    btn.textContent = "Save this event’s connections to my Nearify account";
   } else {
-    btn.textContent = "Save connections to my Nearify account";
+    btn.textContent = "Save this event’s connections to my Nearify account";
   }
 }
 
@@ -2000,7 +2000,7 @@ function showGuestJoinedState(ghost) {
         logger.error("[GuestClaim] OAuth start failed", error);
         localStorage.removeItem("nearify_pending_ghost_claim");
         claimBtn.disabled = false;
-        claimBtn.textContent = "Save connections to my Nearify account";
+        claimBtn.textContent = "Save this event’s connections to my Nearify account";
         const statusEl2 = document.getElementById("guestClaimStatus");
         if (statusEl2) statusEl2.textContent = "Sign-in failed. Please try again.";
       }
@@ -2103,7 +2103,7 @@ async function maybeClaimPendingGhostSession() {
 
   const claimBtn = document.getElementById("guestClaimSignInBtn");
   if (claimBtn) claimBtn.style.display = "none";
-  if (statusEl) statusEl.textContent = "Your event history is now saved to your profile.";
+  if (statusEl) statusEl.textContent = "Connections from this event are now saved to your profile.";
 
   return {
     success:       true,
