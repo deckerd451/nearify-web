@@ -35,8 +35,8 @@ export async function connectAccount() {
     const saved = createAccountStore(supabase);
     return {
       async profile() {
-        const { data: row } = await supabase.from("profiles").select("name, avatar_url, building").eq("user_id", userId).maybeSingle();
-        return row || null;
+        const { data: row } = await supabase.from("profiles").select("id, name, avatar_url, building").eq("user_id", userId).maybeSingle();
+        return row ? { ...row, profile_url: row.id ? `https://nearify.org/profile/${encodeURIComponent(row.id)}/` : "" } : null;
       },
       listSaved: () => saved.list(),
       removeSaved: (id) => saved.remove(id),

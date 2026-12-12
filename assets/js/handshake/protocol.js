@@ -25,7 +25,17 @@ export function cleanCard(card) {
   const name = String(card?.name ?? "").replace(CONTROL, "").trim().slice(0, 40);
   const building = String(card?.building ?? "").replace(CONTROL, "").trim().slice(0, 80);
   if (!name) return null;
-  return building ? { name, building } : { name };
+  const safeUrl = (value, hostOnly = false) => {
+    try {
+      const url = new URL(String(value || ""));
+      if (url.protocol !== "https:" || !url.hostname) return "";
+      if (hostOnly && url.hostname !== "nearify.org") return "";
+      return url.href.slice(0, 1000);
+    } catch (_) { return ""; }
+  };
+  const avatar_url = safeUrl(card?.avatar_url);
+  const profile_url = safeUrl(card?.profile_url, true);
+  return { name, ...(building ? { building } : {}), ...(avatar_url ? { avatar_url } : {}), ...(profile_url ? { profile_url } : {}) };
 }
 
 export function cleanReach(value) {
@@ -51,6 +61,15 @@ export async function setUp(state, card, reach = "") {
 const connected = (state) => Object.entries(state.people).filter(([, p]) => p.status === "connected").map(([pub]) => pub);
 
 /** Change how people you're connected with can reach you, and tell them. */
+/** Update the shared card and refresh it for people already connected. */
+export async function updateCard(state, mailbox, card) {
+  const clean = cleanCard(card);
+  if (!clean) throw new Error("Add your name first.");
+  state.me.card = clean;
+  for (const pub of connected(state)) await sendTo(state, mailbox, pub, { t: "card", card: clean });
+  return clean;
+}
+
 export async function setReach(state, mailbox, value) {
   const reach = cleanReach(value);
   if (reach === (state.me.reach || "")) return 0;
@@ -86,6 +105,9 @@ export function createInvite(state, origin, now = Date.now()) {
   const r = randomId();
   state.invites = [...state.invites.filter((i) => now - i.createdAt < INVITE_MINUTES * 60000), { r, createdAt: now }].slice(-MAX_INVITES);
   const params = new URLSearchParams({ v: "1", k: state.me.pub, r, n: state.me.card.name });
+  if (state.me.card.building) params.set("b", state.me.card.building);
+  if (state.me.card.avatar_url) params.set("a", state.me.card.avatar_url);
+  if (state.me.card.profile_url) params.set("u", state.me.card.profile_url);
   return `${origin}/handshake/#${params}`;
 }
 
@@ -93,7 +115,7 @@ export function parseInvite(hash) {
   const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
   const k = params.get("k") || "";
   const r = params.get("r") || "";
-  const card = cleanCard({ name: params.get("n") });
+  const card = cleanCard({ name: params.get("n"), building: params.get("b"), avatar_url: params.get("a"), profile_url: params.get("u") });
   if (params.get("v") !== "1" || !PUB_PATTERN.test(k) || !BOX_PATTERN.test(r) || !card) return null;
   return { pub: k, r, card };
 }
@@ -186,6 +208,12 @@ async function applyLink(state, mailbox, pub, payload, now) {
   const msg = await open(await secretWith(state, pub), "link", payload);
   const person = state.people[pub];
   if (!person) return false;
+  if (msg?.t === "card" && person.status === "connected") {
+    const card = cleanCard(msg.card);
+    if (!card) return false;
+    state.people[pub] = { ...person, card };
+    return true;
+  }
   if (msg?.t === "accept" && person.status === "sent") {
     state.people[pub] = connectedPerson(person, msg, now);
     if (state.me.reach) await sendTo(state, mailbox, pub, { t: "reach", reach: state.me.reach });

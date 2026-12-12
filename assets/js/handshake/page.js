@@ -3,11 +3,11 @@
  * each other. Introductions need both people to say yes.
  * All text is set with textContent; nothing from a card is parsed as HTML.
  */
-import * as P from "./protocol.js";
+import * as P from "./protocol.js?v=20261212-public-card1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
-import { buildVCard, reachActions, vCardFileName } from "../reach.js?v=20261212-contactcard1";
-import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js";
+import { buildVCard, reachActions, vCardFileName } from "../reach.js?v=20261212-contactcard2";
+import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261212-public-card1";
 import { loadState, saveState, deleteEverything, askToKeep } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
@@ -104,6 +104,8 @@ function contactFor(person) {
     reach: person.reach,
     where: person.via ? `introduced by ${person.via.name}, through Nearify Handshakes` : "in person, through Nearify Handshakes",
     building: person.card.building || "",
+    avatar_url: person.card.avatar_url || "",
+    profile_url: person.card.profile_url || "",
   };
 }
 
@@ -392,7 +394,7 @@ async function start() {
   $("hsSetupForm").addEventListener("submit", (e) => {
     e.preventDefault();
     act(async () => {
-      await P.setUp(state, { name: $("hsName").value, building: $("hsBuilding").value }, $("hsReach").value);
+      await P.setUp(state, { name: $("hsName").value, building: $("hsBuilding").value, avatar_url: accountProfile?.avatar_url || "", profile_url: accountProfile?.profile_url || "" }, $("hsReach").value);
       count("card_made");
       fillEdit();
       askToKeep();
@@ -434,7 +436,7 @@ async function start() {
     e.preventDefault();
     let shared = 0;
     act(async () => {
-      await P.setUp(state, { name: $("hsEditName").value, building: $("hsEditBuilding").value });
+      await P.updateCard(state, mailbox, { ...state.me.card, name: $("hsEditName").value, building: $("hsEditBuilding").value });
       shared = await P.setReach(state, mailbox, $("hsEditReach").value);
       newInvite();
       fillEdit();
@@ -466,11 +468,11 @@ async function start() {
   if (account) {
     accountProfile = await account.profile().catch(() => null);
     if (accountProfile?.name) {
-      const canonical = { name: accountProfile.name, building: accountProfile.building || "" };
+      const canonical = { name: accountProfile.name, building: accountProfile.building || "", avatar_url: accountProfile.avatar_url || "", profile_url: accountProfile.profile_url || "" };
       $("hsName").value = canonical.name;
       $("hsBuilding").value = canonical.building;
       if (state.me) {
-        await P.setUp(state, canonical);
+        await P.updateCard(state, mailbox, canonical);
         await saveState(state);
         newInvite();
         fillEdit();

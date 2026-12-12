@@ -123,6 +123,8 @@ export function buildVCard(person) {
   const note = [person.where ? `Met: ${person.where}` : "", person.note || "", "Saved with Nearify"].filter(Boolean).join("\n");
   const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${vText(family)};${vText(given)};;;`, `FN:${vText(name)}`];
   if (person.building) lines.push(`ORG:${vText(person.building)}`);
+  if (person.avatar_url && /^https:\/\//i.test(person.avatar_url)) lines.push(`PHOTO;VALUE=URI:${person.avatar_url}`);
+  if (person.profile_url && /^https:\/\/nearify\.org\//i.test(person.profile_url)) lines.push(`URL;TYPE=WORK:${person.profile_url}`);
   if (reach?.kind === "phone") lines.push(`TEL;TYPE=CELL:${reach.digits}`);
   if (reach?.kind === "email") lines.push(`EMAIL;TYPE=INTERNET:${vText(reach.value)}`);
   if (reach?.kind === "link") lines.push(`URL:${vText(reach.url)}`);

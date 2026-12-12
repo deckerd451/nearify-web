@@ -158,6 +158,38 @@ describe("handshakes", () => {
     expect(alex.invites).toHaveLength(0);
   });
 
+  it("refreshes a connected person's shared card when it changes", async () => {
+    const mail = memoryMailbox();
+    const alex = await person("Alex");
+    const sam = await person("Sam");
+    await connect(alex, sam, mail);
+    await P.updateCard(alex, mail, {
+      name: "Alex", avatar_url: "https://cdn.example.org/alex.jpg",
+      profile_url: "https://nearify.org/profile/123/"
+    });
+    await P.check(sam, mail);
+    expect(sam.people[alex.me.pub].card).toMatchObject({
+      name: "Alex", avatar_url: "https://cdn.example.org/alex.jpg",
+      profile_url: "https://nearify.org/profile/123/"
+    });
+  });
+
+  it("shares a public profile photo and profile link with the card", async () => {
+    const alex = await P.setUp(P.emptyState(), {
+      name: "Alex", building: "Plant sensor",
+      avatar_url: "https://cdn.example.org/alex.jpg",
+      profile_url: "https://nearify.org/profile/123/"
+    });
+    const invite = P.parseInvite(new URL(P.createInvite(alex, "https://nearify.org")).hash);
+    expect(invite.card).toMatchObject({
+      name: "Alex", building: "Plant sensor",
+      avatar_url: "https://cdn.example.org/alex.jpg",
+      profile_url: "https://nearify.org/profile/123/"
+    });
+    expect(P.cleanCard({ name: "Alex", avatar_url: "javascript:alert(1)", profile_url: "https://evil.example/profile/1" }))
+      .toEqual({ name: "Alex" });
+  });
+
   it("cleans names: trims, removes control characters, limits length", () => {
     expect(P.cleanCard({ name: "  Al\u0000ex\n " })).toEqual({ name: "Alex" });
     expect(P.cleanCard({ name: "x".repeat(99) }).name).toHaveLength(40);
