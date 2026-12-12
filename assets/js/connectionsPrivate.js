@@ -55,7 +55,10 @@ function beginEdit(person) {
   setFormMode(person);
   form.elements.name.value = person.name || "";
   form.elements.where.value = person.where || "";
-  form.elements.reach.value = person.reach || "";
+  form.elements.phone.value = person.phone || "";
+  form.elements.email.value = person.email || "";
+  form.elements.organization.value = person.organization || "";
+  form.elements.website.value = person.website || "";
   form.elements.note.value = person.note || "";
   if (formStatus) formStatus.hidden = true;
   form.hidden = false;
@@ -119,6 +122,8 @@ async function showPrivateContacts() {
       } else if (person.reach) {
         li.append(el("p", "private-contact-met", person.reach));
       }
+      const details = [person.phone, person.email, person.organization, person.website].filter(Boolean);
+      if (details.length) li.append(el("p", "private-contact-met", details.join(" · ")));
       const actions = el("div", "private-contact-actions");
       const editButton = el("button", "btn", "Edit");
       editButton.type = "button";
@@ -153,7 +158,12 @@ form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!accountStore || !form) return;
   const values = new FormData(form);
-  const validated = makePerson({ name: values.get("name"), where: values.get("where"), reach: values.get("reach"), note: values.get("note") });
+  const validated = makePerson({
+    name: values.get("name"), where: values.get("where"),
+    phone: values.get("phone"), email: values.get("email"),
+    organization: values.get("organization"), website: values.get("website"),
+    note: values.get("note")
+  });
   if (!validated) { form.elements.name.focus(); return; }
   const person = editingPerson
     ? { ...validated, id: editingPerson.id, savedAt: editingPerson.savedAt }
