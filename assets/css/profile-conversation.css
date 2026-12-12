@@ -11,3 +11,6 @@
 .profile-page .followup-panel > h2 {margin-bottom:8px;}
 .profile-page .followup-panel > p {font-size:15px;line-height:1.5;}
 .profile-page .private-context {text-align:left;}
+
+/* Keep People-list navigation immediately available on long mobile profiles. */
+.profile-page .profile-back-link { display: inline-flex; align-self: flex-start; margin: 0 0 12px; min-height: 44px; align-items: center; }
