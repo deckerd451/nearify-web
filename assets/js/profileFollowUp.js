@@ -54,7 +54,11 @@ export function mountProfileFollowUp(profileId,userId) {
     if(state.blocked_by_you)actions.append(button('Unblock contact',()=>action('web_contact_action',{p_other:profileId,p_action:'unblock'})));
     if(state.status==='pending') actions.append(el('span','Request pending','followup-pending'));
     if(state.conversation_id&&!state.can_message){const a=el('a','View conversation','btn secondary');a.href='/messages/?conversation='+encodeURIComponent(state.conversation_id);actions.append(a);}
-    const inbox=el('a','Messages','followup-inbox-link');inbox.href='/messages/';actions.append(inbox);root.append(actions);
+    // Keep the general inbox link only when this profile has no direct conversation action.
+    if(!state.can_message&&!state.conversation_id){
+      const inbox=el('a','Messages','followup-inbox-link');inbox.href='/messages/';actions.append(inbox);
+    }
+    root.append(actions);
     const privatePanel=canKeepPrivateNotes?(preservedContext||appendPrivateContext(root,profileId,()=>active)):null;
     if(preservedContext)root.append(preservedContext);
     if(privatePanel){
