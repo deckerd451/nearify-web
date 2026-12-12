@@ -45,7 +45,7 @@ export function mountAmbientHome(){
    const r=action.review;
    card=makeCard('review','Keep the connection','Remember who you met at '+r.event_name);
    detail(card,r.count===1?'You saved 1 person. Keep one detail for your next conversation.':'You saved '+r.count+' people. Keep one detail for your next conversation.');
-   actions(card,link('Review saved people','/connections/?review=1'));
+   actions(card,link('Review saved people','/connections/?review=1'),link('All connections','/connections/'));
   }else if(action.kind==='context'){
    card=makeCard('context','Your saved reminder','Pick up with '+name);
    // One useful detail first, rather than a stack of private-note paragraphs.
