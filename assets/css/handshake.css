@@ -187,3 +187,4 @@
 .hs-qr-only .hs-qr-name { margin: 10px 0 0; font-family: var(--nf-display); font-size: 24px; font-weight: 800; color: var(--nf-ink); overflow-wrap: anywhere; }
 .hs-qr-only .hs-qr { width: min(280px, 76vw); height: min(280px, 76vw); margin-top: 18px; }
 .hs-qr-only .hs-card-back .hs-note { margin-top: 14px; }
+.hs-qr-only #hsNewCode { display: none; }
