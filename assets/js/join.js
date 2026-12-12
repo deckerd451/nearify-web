@@ -1249,9 +1249,9 @@ function updateClaimButtonCount(count) {
   const claimActions = btn.closest(".guest-joined-actions");
   if (claimActions) claimActions.hidden = count === 0;
   if (count > 0) {
-    btn.textContent = count === 1 ? "Claim My 1 Connection" : `Claim My ${count} Connections`;
+    btn.textContent = "Save connections to my Nearify account";
   } else {
-    btn.textContent = "Claim My Connections";
+    btn.textContent = "Save connections to my Nearify account";
   }
 }
 
