@@ -7,6 +7,8 @@ function initials(name){return (name||"?").trim().split(/\s+/).slice(0,2).map(pa
 function render(){
  const query=$("directSearch").value.trim().toLocaleLowerCase();
  const filtered=rows.filter(person=>(person.name||"").toLocaleLowerCase().includes(query));
+ $("directNoResults").hidden=!(query&&filtered.length===0);
+ $("directList").hidden=!!(query&&filtered.length===0);
  $("directList").replaceChildren(...filtered.map(person=>{
   const link=document.createElement("a");link.className="direct-person";link.href="/profile/"+encodeURIComponent(person.id)+"?from=people";
   const avatar=document.createElement(person.avatar_url?"img":"span");avatar.className="direct-avatar";
