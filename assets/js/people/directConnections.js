@@ -15,8 +15,9 @@ function render(){
   if(person.avatar_url){avatar.src=person.avatar_url;avatar.alt="";avatar.loading="lazy";}else{avatar.setAttribute("aria-hidden","true");avatar.textContent=initials(person.name);}
   const copy=document.createElement("span");copy.className="direct-person-copy";
   const name=document.createElement("span");name.className="direct-name";name.textContent=person.name||"Nearify member";
-  const meta=document.createElement("span");meta.className="direct-meta";meta.textContent="Connected on Nearify";
-  copy.append(name,meta);const arrow=document.createElement("span");arrow.className="direct-arrow";arrow.setAttribute("aria-hidden","true");arrow.textContent="›";link.append(avatar,copy,arrow);return link;
+  // The page already establishes that every row is a mutual Nearify connection.
+  // Keep each result focused on the person's identity rather than repeating that label.
+  copy.append(name);const arrow=document.createElement("span");arrow.className="direct-arrow";arrow.setAttribute("aria-hidden","true");arrow.textContent="›";link.append(avatar,copy,arrow);return link;
  }));
  $("directSearchStatus").textContent=query?filtered.length+(filtered.length===1?" person found":" people found"):rows.length+(rows.length===1?" connection":" connections");
 }
