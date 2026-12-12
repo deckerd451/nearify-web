@@ -98,7 +98,7 @@ export function toRow(person, { withStructured = true, withReach = true } = {}) 
     row.organization = person.organization || null;
     row.website = person.website || null;
   }
-  if (withReach) row.reach = person.reach || null;
+  if (withReach) row.reach = person.reach || (!withStructured ? [person.phone, person.email, person.website].filter(Boolean).join(" · ").slice(0, LIMITS.reach) : "") || null;
   return row;
 }
 function legacyReachFields(reach) {
@@ -135,7 +135,7 @@ export function createAccountStore(supabase) {
     let { error } = await send();
     if (error && withStructured && isMissingColumn(error)) {
       withStructured = false;
-      ({ error } = await send());
+      throw new Error("The private contacts database update is required before saving these contact fields. Your existing contacts are still available.");
     }
     if (error && withReach && isMissingColumn(error)) { withReach = false; ({ error } = await send()); }
     if (error) throw error;
@@ -143,6 +143,7 @@ export function createAccountStore(supabase) {
   return {
     kind: "account",
     get storesReach() { return withReach; },
+    get supportsStructured() { return withStructured; },
     async list() {
       const query = () => supabase.from("private_contacts").select(columns()).order("saved_at", { ascending: false });
       let { data, error } = await query();
@@ -195,7 +196,8 @@ export function followUpStart(savedAt, days = 7) {
 export function buildFollowUpIcs(person, { days = 7, now = new Date() } = {}) {
   const start = followUpStart(person.savedAt, days);
   const end = new Date(start.getTime() + 15 * 60000);
-  const details = [person.where ? `Met: ${person.where}` : "", person.reach ? `Reach: ${person.reach}` : "", person.note ? `Remember: ${person.note}` : ""]
+  const contactDetails = [person.phone, person.email, person.website, person.reach].filter(Boolean).join(", ");
+  const details = [person.where ? `Met: ${person.where}` : "", contactDetails ? `Contact: ${contactDetails}` : "", person.note ? `Remember: ${person.note}` : ""]
     .filter(Boolean).join("\n");
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nearify//Follow up//EN", "CALSCALE:GREGORIAN",
