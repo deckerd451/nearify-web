@@ -211,6 +211,7 @@ function renderRecoveredGuest(conn) {
 }
 
 function mountConnectionSearch(listEl, total) {
+  listEl.parentNode.querySelector(".connections-search")?.remove();
   if (total < 5) return;
   const wrapper = document.createElement("div");
   wrapper.className = "connections-search";
@@ -257,6 +258,8 @@ async function loadConnections() {
     [loadingEl, authEl, emptyEl, errorEl, listEl].forEach((e) => {
       if (e) e.style.display = e === el ? "" : "none";
     });
+    const searchEl = listEl?.parentNode?.querySelector(".connections-search");
+    if (searchEl) searchEl.style.display = el === listEl ? "" : "none";
   }
 
   try {
@@ -326,6 +329,7 @@ async function loadConnections() {
     listEl.innerHTML = "";
     connections.forEach(conn => listEl.appendChild(renderConnection(conn)));
     distinctGuests.forEach(conn => listEl.appendChild(renderRecoveredGuest(conn)));
+    mountConnectionSearch(listEl, listEl.children.length);
     showOnly(listEl);
   } catch (err) {
     logger.warn("[Connections] Could not load Event connections:", err?.message || err);
