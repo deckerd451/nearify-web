@@ -6,7 +6,7 @@
 import * as P from "./protocol.js?v=20261212-public-card1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
-import { buildVCard, reachActions, vCardFileName, downloadVCard } from "../reach.js?v=20261212-contactcard3";
+import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
 import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261212-public-card1";
 import { loadState, saveState, deleteEverything, askToKeep } from "./store.js";
 
