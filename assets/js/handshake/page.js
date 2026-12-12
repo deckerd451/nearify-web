@@ -3,11 +3,11 @@
  * each other. Introductions need both people to say yes.
  * All text is set with textContent; nothing from a card is parsed as HTML.
  */
-import * as P from "./protocol.js";
+import * as P from "./protocol.js?v=20261212-public-card1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { buildVCard, reachActions, vCardFileName } from "../reach.js?v=20261212-contactcard2";
-import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js";
+import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261212-public-card1";
 import { loadState, saveState, deleteEverything, askToKeep } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
