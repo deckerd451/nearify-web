@@ -923,9 +923,9 @@ function renderClaimSuccessUx(event, claimResult) {
   if (countEl) {
     const eventLabel = event?.name || "this event";
     countEl.textContent = count === 1
-      ? `You connected with 1 person at ${eventLabel}.`
+      ? `You saved 1 person at ${eventLabel}.`
       : count > 1
-        ? `You connected with ${count} people at ${eventLabel}.`
+        ? `You saved ${count} people at ${eventLabel}.`
         : "Your event activity has been transferred to your profile.";
   }
 
