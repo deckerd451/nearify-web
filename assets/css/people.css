@@ -86,3 +86,39 @@
 @media (max-width: 640px) {
   .people-home-link { margin-left: 16px; }
 }
+
+/* The personal QR card belongs with the rest of the People tools. */
+.people-card-group {
+  display: block;
+}
+.people-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 18px;
+}
+.people-card-actions a {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 650;
+}
+.people-card-primary {
+  padding: 9px 16px;
+  border-radius: 9px;
+  background: #c5b8ff;
+  color: #171329;
+}
+.people-card-primary:hover { background: #ded7ff; }
+.people-card-secondary {
+  color: #d0c7ff;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .people-card-actions { gap: 8px 16px; }
+  .people-card-primary { flex: 1 1 100%; }
+}
