@@ -15,7 +15,7 @@ beforeAll(async()=>{
  db=new PGlite();
  const base=read('tests/webFollowUp.sql.test.js').match(/await db\.exec\(`([\s\S]+?)`\);/)[1];await db.exec(base);await db.exec('create unique index fixture_profile_user_unique on profiles(user_id)');
  await db.exec('create table public.account_qr_saves(from_profile_id uuid,to_profile_id uuid,event_id uuid,saved_at timestamptz default now());create table public.community_signals(sender_id uuid,recipient_id uuid);create table public.community_signal_preferences(user_id uuid primary key,discoverable boolean,receive_signals boolean);');
- await db.exec(read('event-discovery/009-web-follow-up.sql'));await db.exec(migration);
+ await db.exec(read('event-discovery/009-web-follow-up.sql'));await db.exec(migration);await db.exec(read('event-discovery/019-withdraw-connection-invitation.sql'));
 },30000);
 beforeEach(async()=>{
  await admin();await db.exec('truncate public.messages,public.conversation_reads,public.conversations,public.connections,public.community_signals,public.community_signal_preferences,public.profiles cascade');
@@ -26,6 +26,13 @@ describe('separate connection and personal-info permissions',()=>{
  it('passes the read-only deployment verifier',async()=>{
   await admin();const rows=(await db.query(read('event-discovery/010-connection-permissions-verify.sql'))).rows;
   expect(rows).toHaveLength(6);expect(rows.every(row=>row.passed===true)).toBe(true);
+ });
+ it('lets the sender withdraw only their own pending invitation and send it again later',async()=>{
+  expect(await call('web_contact_action',[ids[1],'request'])).toMatchObject({status:'pending',can_message:false});
+  expect(await call('web_contact_action',[ids[1],'withdraw'])).toMatchObject({status:'none',can_message:false});
+  await actor(1);expect((await call('web_inbox')).requests).toEqual([]);
+  await actor(0);expect(await call('web_contact_action',[ids[1],'request'])).toMatchObject({status:'pending'});
+  await actor(1);expect((await call('web_inbox')).requests).toHaveLength(1);
  });
  it('approval enables messaging but reveals no personal details in either direction',async()=>{
   await prefs();await connect();
