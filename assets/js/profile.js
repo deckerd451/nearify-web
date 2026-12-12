@@ -138,11 +138,6 @@ function renderRelationshipContext(ctx, options = {}) {
   if (!statusText && !details.length) { el.hidden = true; return; }
 
   if (relationshipMode) {
-    const heading = document.createElement("h2");
-    heading.className = "profile-rel-context-heading";
-    heading.textContent = "Relationship history";
-    el.appendChild(heading);
-
     const list = document.createElement("dl");
     list.className = "profile-rel-history-list";
 
@@ -252,8 +247,9 @@ function renderProfile(profile, eventId, eventName, options = {}) {
   const contextEl = document.getElementById("profileContext");
   if (contextEl) {
     contextEl.textContent = relationshipMode
-      ? "Stay in touch and keep the context of how you know each other."
+      ? ""
       : eventName ? `Attending ${eventName}` : "Nearify member — save people you meet and remember why they matter";
+    contextEl.hidden = relationshipMode;
   }
 
   const openAppBtn = document.getElementById("profileOpenAppBtn");
