@@ -45,6 +45,7 @@ function showResult(value) {
     : 'Continue to save this person as a connection. You may need to join the event first.';
   }
   result.hidden = false;
+  document.getElementById('scanShowQr').hidden = true;
   start.hidden = true;
   document.getElementById('scanCameraShell').hidden = true;
   status.textContent = '';
@@ -109,6 +110,7 @@ start.addEventListener('click', async () => {
 document.getElementById('scanAgainBtn').addEventListener('click',()=>{
   stopCamera();
   result.hidden = true;
+  document.getElementById('scanShowQr').hidden = false;
   status.textContent = '';
   start.focus();
 });
