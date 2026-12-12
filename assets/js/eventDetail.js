@@ -49,6 +49,11 @@ import {
 } from "./connectionState.js";
 
 const INTENT_STORAGE_KEY = "intent_primary";
+
+// Guest preparation is browser-local, but each event needs its own saved goal.
+function intentStorageKey(eventId = currentEvent?.id) {
+  return eventId ? `${INTENT_STORAGE_KEY}:${eventId}` : INTENT_STORAGE_KEY;
+}
 const ATTENDEE_AUTH_KEY = "nearify_attendee_auth_return";
 const ATTENDEE_JOIN_KEY = "nearify_attendee_join_pending";
 const INTENT_OPTIONS = VALID_INTENTS;
@@ -152,7 +157,7 @@ async function persistIntent(intent) {
   setIntentStatus("Saving…");
 
   if (!currentUser?.id || !currentEvent?.id) {
-    try { localStorage.setItem(INTENT_STORAGE_KEY, intent); } catch (_) {}
+    try { localStorage.setItem(intentStorageKey(), intent); } catch (_) {}
     setIntentStatus("Your goal is saved for this session — open Nearify to keep it.");
     setTimeout(() => setIntentStatus(""), 4000);
     return;
@@ -165,7 +170,7 @@ async function persistIntent(intent) {
 
   if (error) {
     logger.warn("[EventDetail] update_attendee_intent failed", error);
-    try { localStorage.setItem(INTENT_STORAGE_KEY, intent); } catch (_) {}
+    try { localStorage.setItem(intentStorageKey(), intent); } catch (_) {}
     setIntentStatus("Saved locally — sync will complete when you open the app.");
   } else {
     if(selectedIntent===intent)showEventGoalSummary(intent,{saved:true});
@@ -622,7 +627,7 @@ function updateAuthPositioning() {
 async function hydrateIntent() {
   if (!currentUser?.id) {
     // Ghost / unauthenticated: localStorage only, no RPC available
-    const localIntent = localStorage.getItem(INTENT_STORAGE_KEY);
+    const localIntent = localStorage.getItem(intentStorageKey());
     selectedIntent = INTENT_OPTIONS.includes(localIntent) ? localIntent : null;
     updateIntentUI();
     return;
@@ -640,7 +645,7 @@ async function hydrateIntent() {
 
   // Attendee exists but no intent set — show editable picker
   // Surface any localStorage pre-selection without persisting it
-  const localIntent = localStorage.getItem(INTENT_STORAGE_KEY);
+  const localIntent = localStorage.getItem(intentStorageKey());
   if (localIntent && INTENT_OPTIONS.includes(localIntent)) {
     selectedIntent = localIntent;
     updateIntentUI();
