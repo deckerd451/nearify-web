@@ -26,6 +26,7 @@ describe('making a person', () => {
     expect(parsePeople('not json')).toEqual([]);
     expect(parsePeople('{"a":1}')).toEqual([]);
     expect(parsePeople(JSON.stringify([{ id: 'x', name: 'A' }, { name: 'no id' }, null]))).toHaveLength(1);
+    expect(parsePeople(JSON.stringify([{ id: 'old', name: 'Legacy', reach: 'legacy@example.org' }]))[0]).toMatchObject({ email: 'legacy@example.org' });
   });
 });
 
