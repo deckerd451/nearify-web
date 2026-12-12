@@ -1110,16 +1110,16 @@ function renderGuestConnectionHistory(connections) {
     const input = document.createElement("textarea");
     input.rows = 3;
     input.maxLength = 500;
-    input.placeholder = "What would you like to remember?";
-    input.setAttribute("aria-label", "Private memory for " + row.to_profile_name);
+    input.placeholder = "A detail about them, what you discussed, or why you want to reconnect.";
+    input.setAttribute("aria-label", "Private note for " + row.to_profile_name);
     const save = document.createElement("button");
     save.type = "button";
     save.className = "btn secondary";
-    save.textContent = "Save memory";
+    save.textContent = "Save note";
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "guest-memory-delete";
-    remove.textContent = "Delete memory";
+    remove.textContent = "Delete note";
     const actions = document.createElement("div");
     actions.className = "guest-memory-actions";
     actions.append(save, remove);
@@ -1135,13 +1135,13 @@ function renderGuestConnectionHistory(connections) {
     } catch (_) { available = false; }
     input.value = stored;
     const update = () => {
-      hint.textContent = stored ? "Memory saved" : "Add memory";
+      hint.textContent = stored ? "Note saved" : "Add note";
       remove.hidden = !stored;
       save.disabled = !available || !input.value.trim() || input.value.trim() === stored;
     };
     if (!available) {
       input.disabled = true;
-      status.textContent = "Private memory storage isn't available on this device.";
+      status.textContent = "Private notes aren't available on this device.";
     }
     input.addEventListener("input", () => {
       status.textContent = "";
@@ -1160,15 +1160,15 @@ function renderGuestConnectionHistory(connections) {
       }
     });
     remove.addEventListener("click", () => {
-      if (!key || !stored || !window.confirm("Delete this private memory from this device?")) return;
+      if (!key || !stored || !window.confirm("Delete this private note from this device?")) return;
       try {
         localStorage.removeItem(key);
         stored = "";
         input.value = "";
-        status.textContent = "Memory deleted from this device.";
+        status.textContent = "Note deleted from this device.";
         update();
       } catch (_) {
-        status.textContent = "Couldn't delete this memory.";
+        status.textContent = "Couldn't delete this note.";
       }
     });
     update();
@@ -1479,7 +1479,7 @@ function wireGuestMemory(targetId, kind) {
   status.textContent = "";
   button.disabled = !key;
   if (!key) {
-    status.textContent = "Private memory isn't available for this connection yet.";
+    status.textContent = "A private note isn't available for this connection yet.";
     return;
   }
   try { input.value = localStorage.getItem(key) || ""; }
@@ -1489,7 +1489,7 @@ function wireGuestMemory(targetId, kind) {
       const note = input.value.trim();
       if (note) localStorage.setItem(key, note);
       else localStorage.removeItem(key);
-      status.textContent = note ? "Private memory saved on this device." : "Private memory cleared.";
+      status.textContent = note ? "Private note saved on this device." : "Private note cleared.";
     } catch (_) {
       status.textContent = "Couldn't save on this device. You can still copy your note.";
     }
