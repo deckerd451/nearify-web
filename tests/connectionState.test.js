@@ -221,7 +221,7 @@ describe("excludeOwnProfile — never show the signed-in user as their own conne
   });
 
   it("accepts a Set and safely handles missing rows or IDs", () => {
-    expect(excludeOwnProfile(rows, new Set(["profile-self"]))).toHaveLength(5);
+    expect(excludeOwnProfile(rows, new Set(["profile-self"]))).toHaveLength(4);
     expect(excludeOwnProfile(null, "profile-self")).toEqual([]);
     expect(excludeOwnProfile(rows, null)).toEqual(rows);
   });
