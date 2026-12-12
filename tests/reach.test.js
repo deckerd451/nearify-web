@@ -51,7 +51,7 @@ describe('contact card', () => {
     ]));
     expect(buildVCard({ name: 'Maya', reach: 'maya@example.org' })).toContain('EMAIL;TYPE=INTERNET:maya@example.org');
     expect(buildVCard({ name: 'Maya', building: 'Community Builders' })).toContain('ORG:Community Builders');
-    expect(buildVCard({ name: 'Maya', note: 'A note with a longer line '.repeat(5) }).split('\\r\\n').every(line => new TextEncoder().encode(line).length <= 75)).toBe(true);
+    expect(buildVCard({ name: 'Maya', note: 'A note with a longer line '.repeat(5) }).split('\r\n').every(line => new TextEncoder().encode(line).length <= 75)).toBe(true);
     expect(vCardFileName({ name: 'Maya Rivera' })).toBe('maya-rivera.vcf');
   });
 });
