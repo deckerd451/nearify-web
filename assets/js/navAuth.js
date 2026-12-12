@@ -70,6 +70,10 @@ function buildPill(profile, email) {
 
   const btn = document.createElement("button");
   btn.className = "nav-user";
+  // Keep the signed-in identity readable on every screen, including mobile.
+  btn.style.display = "inline-flex";
+  btn.style.alignItems = "center";
+  btn.style.flexShrink = "0";
   btn.setAttribute("aria-label", `Account: ${name}`);
   btn.type = "button";
   btn.setAttribute("aria-haspopup", "true");
@@ -91,6 +95,14 @@ function buildPill(profile, email) {
   const nameEl = document.createElement("span");
   nameEl.className = "nav-user-name";
   nameEl.textContent = name;
+  nameEl.style.display = "inline-block";
+  nameEl.style.visibility = "visible";
+  nameEl.style.opacity = "1";
+  nameEl.style.color = "#ffffff";
+  nameEl.style.maxWidth = "110px";
+  nameEl.style.overflow = "hidden";
+  nameEl.style.textOverflow = "ellipsis";
+  nameEl.style.whiteSpace = "nowrap";
   btn.appendChild(nameEl);
 
   const chevron = document.createElement("span");
