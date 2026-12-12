@@ -528,12 +528,12 @@ function wirePlanControls() {
       prepareBtn.disabled = false;
       if (!ok) {
         prepareBtn.textContent = orig;
-        alert("Could not record your attendance. Please try again.");
+        alert("Could not save that you joined this event. Please try again.");
         return;
       }
 
       attendanceConfirmedThisVisit = true;
-      prepareBtn.textContent = "Attending ✓";
+      prepareBtn.textContent = "Joined ✓";
       document.dispatchEvent(new CustomEvent("nearify:attending", { detail: { event: currentEvent } }));
       if (options) options.hidden = false;
       prepareBtn.setAttribute("aria-expanded", "true");
@@ -828,12 +828,12 @@ async function renderDiscoveryConsentControl(eventId, profileId, isAttendee, isP
   input.checked = enabled === true;
   input.disabled = !isAttendee;
   label.append(input, document.createTextNode(
-    " Let other attendees of this event discover my name, photo, interests, skills and event goals."
+    " Let other people who joined this event discover my name, photo, interests, skills and event goals."
   ));
   const note = document.createElement("p");
   note.textContent = isAttendee
-    ? "Off by default. You can withdraw at any time. Only signed-in attendees can see opted-in people."
-    : "You are no longer attending. Withdraw your previous discovery consent below.";
+    ? "Off by default. You can withdraw at any time. Only signed-in people who joined can see opted-in people."
+    : "You are no longer marked as joined. You can still withdraw your previous discovery consent below.";
   const feedback = document.createElement("p");
   feedback.setAttribute("role", "status");
   control.append(label, note, feedback);
@@ -1117,8 +1117,8 @@ function renderAttendeeDiscovery(attendees, myProfileId, isFullAccess, stateMap 
     const msg = gate.querySelector(".attendee-gate-message");
     if (msg) {
       msg.textContent = currentUser
-        ? "Attend this event to see who else is going and what they're here for."
-        : "Sign in and attend to see who else is going and what they're here for.";
+        ? "Join this event to see who else has joined and what they're here for."
+        : "Sign in and join this event to see who else has joined and what they're here for.";
     }
     gate.style.display = "";
   } else if (gate) {
@@ -1157,13 +1157,13 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
   if(discoverySection)discoverySection.style.display="";
   if (!isFullAccess) {
     if (peopleCopy) peopleCopy.textContent = currentUser
-      ? "Attend this event to discover people who choose to be visible."
-      : "Guests connect by QR. To discover attendees who choose to be visible, sign in and attend this event.";
+      ? "Join this event to discover people who choose to be visible."
+      : "Guests connect by QR. To discover people who choose to be visible, sign in and join this event.";
     if (gate) {
       const msg = gate.querySelector(".attendee-gate-message");
       if (msg) msg.textContent = currentUser
         ? "Attend this event to discover people who choose to be visible."
-        : "Sign in and attend to discover people who choose to be visible.";
+        : "Sign in and join this event to discover people who choose to be visible.";
       gate.style.display = "";
     }
     return;
@@ -1179,7 +1179,7 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
     return;
   }
   if (!attendees.some((attendee) => attendee.profileId !== myProfileId)) {
-    if (peopleCopy) peopleCopy.textContent = "No other attendees have opted into discovery yet. You can still connect in person using Nearify QR codes.";
+    if (peopleCopy) peopleCopy.textContent = "No other people who joined have opted into discovery yet. You can still connect in person using Nearify QR codes.";
     return;
   }
   if (grid) {
@@ -1489,7 +1489,7 @@ function renderMomentumIndicator(attendees, isPast) {
   // This is the consented roster size, not the total event attendance.
   const countText = isPast
     ? `${momentum.count} opted-in people who joined`
-    : `${momentum.count} discoverable attendees`;
+    : `${momentum.count} people who joined and opted into discovery`;
 
   let html = `<span class="momentum-count">${escapeHtml(countText)}</span>`;
   if (momentum.flavor && !isPast) {
