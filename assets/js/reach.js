@@ -134,12 +134,12 @@ export function buildVCard(person) {
     let folded = "", bytes = 0;
     for (const char of line) {
       const size = new TextEncoder().encode(char).length;
-      if (bytes + size > 75) { folded += "\\r\\n "; bytes = 1; }
+      if (bytes + size > 75) { folded += "\r\n "; bytes = 1; }
       folded += char;
       bytes += size;
     }
     return folded;
-  }).join("\\r\\n") + "\\r\\n";
+  }).join("\r\n") + "\r\n";
 }
 
 export function vCardFileName(person) {
