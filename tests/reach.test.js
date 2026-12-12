@@ -64,7 +64,7 @@ describe('contact card', () => {
 
 describe('vCard exchange', () => {
   it('imports multiple cards, folded lines, escaped values and structured fields', () => {
-    const cards = "BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nN:Rivera;Maya;;;\\r\\nFN:Maya Rivera\\r\\nTEL;TYPE=CELL:+1 843 555 0134\\r\\nEMAIL;TYPE=INTERNET:maya@example.org\\r\\nORG:Studio\\r\\nURL:https://example.org\\r\\nNOTE:Met at coffee\\\\, ask about launch\\r\\nEND:VCARD\\r\\nBEGIN:VCARD\\r\\nVERSION:4.0\\r\\nFN:Alex\\r\\nEND:VCARD\\r\\n";
+    const cards = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Rivera;Maya;;;\r\nFN:Maya Rivera\r\nTEL;TYPE=CELL:+1 843 555 0134\r\nEMAIL;TYPE=INTERNET:maya@example.org\r\nORG:Studio\r\nURL:https://example.org\r\nNOTE:Met at coffee\\, ask about launch\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nFN:Alex\r\nEND:VCARD\r\n";
     expect(parseVCards(cards)).toEqual([
       { name: "Maya Rivera", phone: "+1 843 555 0134", email: "maya@example.org", organization: "Studio", website: "https://example.org", note: "Met at coffee, ask about launch" },
       { name: "Alex", phone: "", email: "", organization: "", website: "", note: "" },
@@ -72,6 +72,6 @@ describe('vCard exchange', () => {
   });
 
   it('ignores malformed cards and cards without a usable name', () => {
-    expect(parseVCards("not a vCard\\nBEGIN:VCARD\\nVERSION:3.0\\nEND:VCARD")).toEqual([]);
+    expect(parseVCards("not a vCard\nBEGIN:VCARD\nVERSION:3.0\nEND:VCARD")).toEqual([]);
   });
 });
