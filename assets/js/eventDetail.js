@@ -583,6 +583,10 @@ function wireJoinActions() {
   if (continueBtn) {
     continueBtn.addEventListener("click", (e) => {
       e.preventDefault();
+      if (!currentUser && selectedIntent) {
+        focusEventPreparation(document, "#prepare");
+        return;
+      }
       if (currentEvent?.id) window.location.href = getWebJoinUrl(currentEvent.id);
     });
   }
@@ -630,6 +634,11 @@ async function hydrateIntent() {
     const localIntent = localStorage.getItem(intentStorageKey());
     selectedIntent = INTENT_OPTIONS.includes(localIntent) ? localIntent : null;
     updateIntentUI();
+    if (selectedIntent) {
+      showEventGoalSummary(selectedIntent, { saved: true });
+      const continueBtn = document.getElementById("eventContinueWithoutSignInBtn");
+      if (continueBtn) continueBtn.textContent = "Review your saved goal";
+    }
     return;
   }
 
@@ -649,6 +658,7 @@ async function hydrateIntent() {
   if (localIntent && INTENT_OPTIONS.includes(localIntent)) {
     selectedIntent = localIntent;
     updateIntentUI();
+    showEventGoalSummary(localIntent, { saved: true });
   }
 }
 
