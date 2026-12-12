@@ -5,7 +5,7 @@
  */
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { createAccountStore } from "./localPeople.js?v=20261118-reach1";
-import { reachActions } from "./reach.js?v=20261118-reach1";
+import { reachActions, downloadVCard } from "./reach.js?v=20261212-contactcard3";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -41,6 +41,18 @@ async function showPrivateContacts() {
       } else if (person.reach) {
         li.append(el("p", "private-contact-met", person.reach));
       }
+      const contactButton = el("button", "btn primary", "Download contact card");
+      contactButton.type = "button";
+      const feedback = el("p", "private-contact-status", "");
+      feedback.setAttribute("role", "status");
+      feedback.setAttribute("aria-live", "polite");
+      feedback.hidden = true;
+      contactButton.addEventListener("click", () => {
+        downloadVCard(person);
+        feedback.textContent = "Contact card ready. Open the downloaded file to add this person to Contacts. If they're already saved, choose Add to Existing Contact.";
+        feedback.hidden = false;
+      });
+      li.append(contactButton, feedback);
       return li;
     }));
     section.hidden = false;
