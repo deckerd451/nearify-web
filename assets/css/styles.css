@@ -6331,6 +6331,14 @@ body.cc-page .cc-event-actions .btn.secondary:hover {
   #dashboardView .cc-see-again-item { padding: 12px; gap: 10px; min-width: 0; }
   #dashboardView .cc-attending-item > *,
   #dashboardView .cc-see-again-item > * { min-width: 0; }
+
+  /* Long event names and venue strings must wrap instead of clipping on phones. */
+  #dashboardView .cc-attending-heading,
+  #dashboardView .cc-attending-meta {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+
   #dashboardView .cc-see-again-heading { overflow-wrap: anywhere; line-height: 1.35; }
   #dashboardView .cc-event-card { padding: 15px; border-radius: 15px; }
   #dashboardView .cc-event-name { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
