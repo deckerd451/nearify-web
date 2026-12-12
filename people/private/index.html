@@ -62,8 +62,14 @@
         <input id="privateContactName" name="name" type="text" maxlength="80" autocomplete="name" required />
         <label for="privateContactWhere">Where you met (optional)</label>
         <input id="privateContactWhere" name="where" type="text" maxlength="120" placeholder="Coffee shop, work, introduction…" />
-        <label for="privateContactReach">Contact details (optional)</label>
-        <input id="privateContactReach" name="reach" type="text" maxlength="120" placeholder="Email, phone, or other way to reach them" />
+        <label for="privateContactPhone">Phone (optional)</label>
+        <input id="privateContactPhone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="Phone number" />
+        <label for="privateContactEmail">Email (optional)</label>
+        <input id="privateContactEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="Email address" />
+        <label for="privateContactOrganization">Organization (optional)</label>
+        <input id="privateContactOrganization" name="organization" type="text" maxlength="120" autocomplete="organization" placeholder="Company or organization" />
+        <label for="privateContactWebsite">Website (optional)</label>
+        <input id="privateContactWebsite" name="website" type="url" maxlength="300" placeholder="https://…" />
         <label for="privateContactNote">Private note (optional)</label>
         <textarea id="privateContactNote" name="note" maxlength="500" placeholder="What would you like to remember?"></textarea>
         <button id="privateContactSubmit" class="btn primary" type="submit">Save contact</button>
@@ -85,6 +91,6 @@
     <p>© 2026 Nearify</p>
   </footer>
   <script type="module" src="../../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
-  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-privatecontacts3"></script>
+  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-structured1"></script>
 </body>
 </html>

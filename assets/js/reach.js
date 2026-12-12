@@ -86,7 +86,13 @@ export function cardMessage({ theirName, where, myName, myCardUrl, via }) {
  * Returns [{ label, href, primary? }] using only safe schemes.
  */
 export function reachActions(person, { myName, myCardUrl } = {}) {
-  const reach = parseReach(person?.reach);
+  const structuredPhone = person?.phone ? parseReach(person.phone) : null;
+  const structuredEmail = person?.email ? parseReach(person.email) : null;
+  const structuredWebsite = person?.website ? parseReach(person.website) : null;
+  const reach = structuredPhone?.kind === "phone" ? structuredPhone
+    : structuredEmail?.kind === "email" ? structuredEmail
+    : structuredWebsite?.kind === "link" ? structuredWebsite
+    : parseReach(person?.reach);
   if (!reach) return [];
   const first = firstName(person.name);
   if (reach.kind === "phone") {
@@ -120,14 +126,20 @@ export function buildVCard(person) {
   const given = parts.length > 1 ? parts.slice(0, -1).join(" ") : name;
   const family = parts.length > 1 ? parts[parts.length - 1] : "";
   const reach = parseReach(person.reach);
+  const phone = person.phone || (reach?.kind === "phone" ? reach.digits : "");
+  const email = person.email || (reach?.kind === "email" ? reach.value : "");
+  const website = person.website || (reach?.kind === "link" ? reach.url : "");
   const note = [person.where ? `Met: ${person.where}` : "", person.note || "", "Saved with Nearify"].filter(Boolean).join("\n");
   const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${vText(family)};${vText(given)};;;`, `FN:${vText(name)}`];
-  if (person.building) lines.push(`ORG:${vText(person.building)}`);
+  if (person.organization || person.building) lines.push(`ORG:${vText(person.organization || person.building)}`);
   if (person.avatar_url && /^https:\/\//i.test(person.avatar_url)) lines.push(`PHOTO;VALUE=URI:${person.avatar_url}`);
   if (person.profile_url && /^https:\/\/nearify\.org\//i.test(person.profile_url)) lines.push(`URL;TYPE=WORK:${person.profile_url}`);
-  if (reach?.kind === "phone") lines.push(`TEL;TYPE=CELL:${reach.digits}`);
-  if (reach?.kind === "email") lines.push(`EMAIL;TYPE=INTERNET:${vText(reach.value)}`);
-  if (reach?.kind === "link") lines.push(`URL:${vText(reach.url)}`);
+  if (phone) lines.push(`TEL;TYPE=CELL:${parseReach(phone)?.digits || vText(phone)}`);
+  if (email) lines.push(`EMAIL;TYPE=INTERNET:${vText(email)}`);
+  if (website) {
+    const parsedWebsite = parseReach(website);
+    if (parsedWebsite?.kind === "link") lines.push(`URL:${vText(parsedWebsite.url)}`);
+  }
   if (reach?.kind === "text") lines.push(`X-SOCIALPROFILE:${vText(reach.value)}`);
   if (note) lines.push(`NOTE:${vText(note)}`);
   lines.push("END:VCARD");
