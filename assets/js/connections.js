@@ -5,6 +5,7 @@ import {
   CONNECTION_STATE,
   stateFromLabel,
   performSave,
+  excludeOwnProfile,
 } from "./connectionState.js";
 
 function getInitials(name) {
@@ -280,6 +281,18 @@ async function loadConnections() {
     return;
   }
 
+  // Resolve the Nearify profile ID for this auth user. The two IDs are not
+  // interchangeable, so keep both as defensive exclusions.
+  const { data: ownProfile, error: ownProfileError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+  if (ownProfileError) {
+    logger.warn("[Connections] Could not resolve own profile for self-filter:", ownProfileError.message);
+  }
+  const ownProfileIds = new Set([session.user.id, ownProfile?.id].filter(Boolean));
+
   const [regular, recovered, saved] = await Promise.all([
     supabase.rpc("get_my_connections", { p_status: "all" }),
     supabase.rpc("get_my_claimed_guest_connections"),
@@ -293,8 +306,8 @@ async function loadConnections() {
     return;
   }
 
-  const connections = Array.isArray(data) ? data : [];
-  const savedRows=Array.isArray(saved.data)?saved.data:[];
+  const connections = excludeOwnProfile(Array.isArray(data) ? data : [], ownProfileIds);
+  const savedRows = excludeOwnProfile(Array.isArray(saved.data) ? saved.data : [], ownProfileIds);
   const approvals=new Map(savedRows.map(person=>[person.profile_id,person.messaging_approved]));
   connections.forEach(person=>person.messaging_approved=!!approvals.get(person.profile_id));
   const known = new Set(connections.map(person=>person.profile_id));
@@ -302,7 +315,10 @@ async function loadConnections() {
     if(!known.has(person.profile_id)){connections.push({...person,relationship_label:'proposed_by_me'});known.add(person.profile_id);}
   }
 
-  const recoveredGuests = Array.isArray(recovered.data) ? recovered.data : [];
+  const recoveredGuests = excludeOwnProfile(
+    Array.isArray(recovered.data) ? recovered.data : [],
+    ownProfileIds
+  );
   const regularProfileIds = new Set(connections.map(conn => conn.profile_id));
   const seenTargets = new Set();
   const distinctGuests = recoveredGuests.filter(conn => {
