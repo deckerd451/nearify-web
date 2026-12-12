@@ -365,15 +365,15 @@ async function renderAccount() {
   const parts = [];
   if (saved.length) {
     const label = saved.length === 1 ? "1 person" : `${saved.length} people`;
-    parts.push(el("p", { class: "hs-note", text: `You have ${label} saved to your Nearify account. Move them here so everything about the people you know stays on your phone.` }));
+    parts.push(el("p", { class: "hs-note", text: `You have ${label} saved to your Nearify account. Move them to this browser to use them in Your people. This removes them from your account; download a backup first if you may switch devices.` }));
     parts.push(el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-primary", text: `Move ${label} here`, on: { click: () => {
-      if (!confirm(`Move ${label} into this browser and delete them from your Nearify account? Afterwards they're kept only here, so download a backup if you switch phones.`)) return;
+      if (!confirm(`Move ${label} to this browser and remove them from your Nearify account? They'll be kept only here. Download a backup first if you may switch devices.`)) return;
       act(async () => {
         P.importSaved(state, saved);
         await saveState(state);
         for (const person of saved) await account.removeSaved(person.id);
         renderAccount();
-      }, `Moved ${label} here and deleted them from your account.`);
+      }, `Moved ${label} to this browser. They're now kept only here.`);
     } } })));
   }
   parts.push(el("p", { class: "hs-note" }, "People you're connected with through events are in ", el("a", { href: "/connections/", class: "hs-inline-link", text: "Event connections" }), "."));
