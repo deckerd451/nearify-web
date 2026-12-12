@@ -47,7 +47,7 @@ describe('contact card', () => {
     const vcf = buildVCard({ name: 'Maya de la Rivera', reach: '+1 843 555 0134', building: 'Building name', avatar_url: 'https://cdn.example.org/maya.jpg', profile_url: 'https://nearify.org/profile/abc/', where: 'Coffee; King St', note: 'Ask about the launch' });
     expect(vcf.split('\r\n')).toEqual(expect.arrayContaining([
       'BEGIN:VCARD', 'VERSION:3.0', 'N:Rivera;Maya de la;;;', 'FN:Maya de la Rivera', 'TEL;TYPE=CELL:+18435550134',
-      'ORG:Building name', 'PHOTO;VALUE=URI:https://cdn.example.org/maya.jpg', 'URL;TYPE=Nearify:https://nearify.org/profile/abc/', 'NOTE:Met: Coffee\\; King St\\nAsk about the launch\\nSaved with Nearify', 'END:VCARD',
+      'ORG:Building name', 'PHOTO;VALUE=URI:https://cdn.example.org/maya.jpg', 'URL;TYPE=WORK:https://nearify.org/profile/abc/', 'NOTE:Met: Coffee\\; King St\\nAsk about the launch\\nSaved with Nearify', 'END:VCARD',
     ]));
     expect(buildVCard({ name: 'Maya', reach: 'maya@example.org' })).toContain('EMAIL;TYPE=INTERNET:maya@example.org');
     expect(buildVCard({ name: 'Maya', building: 'Community Builders' })).toContain('ORG:Community Builders');
