@@ -328,15 +328,16 @@ async function init() {
       // Preserve existing summary if the new event-history RPC is unavailable.
       const merged = events.length ? {...ctx,...summarizeRelationshipEvents(events)} : ctx;
       renderRelationshipContext(merged, { relationshipMode: fromConnections, profileId, eventId, eventRecords:events.length>0 });
-      if (fromConnections) {
-        const publicCard = await publicCardPromise;
-        renderAddToContacts(rows[0], profileId, publicCard, merged);
-      }
       if (fromConnections) renderEncounterEvents(events);
       const history = document.getElementById("profileHistory");
       if (history) history.hidden = document.getElementById("profileRelContext").hidden;
       const summary = document.getElementById("profileHistorySummary");
       if (summary && events.length) summary.textContent = `Connection history · ${events.length} event ${events.length === 1 ? "record" : "records"}`;
+    }
+
+    if (fromConnections) {
+      const publicCard = await publicCardPromise;
+      renderAddToContacts(rows[0], profileId, publicCard, ctx || {});
     }
 
     if (fromConnections) {
