@@ -12,6 +12,9 @@
   <link rel="stylesheet" href="../assets/css/styles.css?v=20261101-mobile1" />
 
   <style>
+    .people-switcher { max-width: 860px; margin: 22px auto 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 5px; border: 1px solid var(--color-border-subtle); border-radius: 14px; background: rgba(255,255,255,.025); }
+    .people-switcher a { display:flex; align-items:center; justify-content:center; min-height:44px; padding:9px 12px; border-radius:10px; color:var(--color-text-secondary); text-decoration:none; text-align:center; font-size:14px; font-weight:600; line-height:1.25; }
+    .people-switcher a[aria-current=page] { background:var(--color-surface); color:var(--color-text-primary); box-shadow:0 0 0 1px var(--color-border-featured) inset; }
     .connections-page-header {
       max-width: 860px;
       margin: 40px auto 32px;
@@ -196,7 +199,9 @@
     }
 
     @media (max-width: 640px) {
-      .connections-page-header { margin-top: 24px; margin-bottom: 24px; }
+      .people-switcher { margin: 14px 16px 0; gap: 5px; padding: 4px; }
+      .people-switcher a { padding: 8px 6px; font-size: 12px; }
+      .connections-page-header { margin: 20px 16px 20px; }
       .connections-page-header h1 { font-size: 22px; }
       .connection-row { align-items: flex-start; padding: 14px 16px; }
       .connection-row-meta { flex-direction: column; gap: 3px; }
@@ -229,11 +234,14 @@
   </div>
 
   <main id="main-content" class="connections-page">
-
+    <nav class="people-switcher" aria-label="People lists">
+      <a href="/connections/" aria-current="page">People you’ve met</a>
+      <a href="/people/connections/">Your connections</a>
+    </nav>
     <div class="connections-page-header">
       <div class="connections-page-kicker">People</div>
       <h1>People you've met</h1>
-      <p class="connections-page-subhead">People you saved through Nearify events, with the context to remember why they matter. For direct connections, visit <a href="/people/">People</a>.</p>
+      <p class="connections-page-subhead">People you saved through Nearify events, with the context of where you met.</p>
     </div>
 
     <!-- Loading state -->
@@ -245,9 +253,9 @@
 
     <!-- Not signed in -->
     <div id="connectionsAuthState" style="display:none;">
-      <p>Sign in to see the people you've connected with at Nearify events.</p>
+      <p>Sign in to see the people you’ve saved through Nearify events.</p>
       <a href="../join/index.html" class="btn primary">Sign In</a>
-      <p class="connections-save-hint">These are people from events, kept with your account. People you meet in person are in <a href="/handshake/">Your people</a>.</p>
+
     </div>
 
     <!-- Load error -->
@@ -258,9 +266,8 @@
 
     <!-- Empty state -->
     <div id="connectionsEmptyState" style="display:none;">
-      <p>No event connections yet. To connect with someone you meet, use Your people.</p>
-      <a href="/handshake/" class="btn primary">Go to Your people</a>
-      <a href="../events/index.html" class="btn secondary">Browse Events</a>
+      <p>No one saved from an event yet.</p>
+      <a href="../events/index.html" class="btn primary">Browse Events</a>
     </div>
 
     <!-- Connections list -->
@@ -270,7 +277,7 @@
     <section id="privateContactsSection" class="private-contacts" aria-labelledby="privateContactsHeading" hidden>
       <div class="private-contacts-head">
         <h2 id="privateContactsHeading">People you added</h2>
-        <a href="/handshake/" class="private-contacts-add">Manage in Your people</a>
+        <span class="private-contacts-add">Saved privately</span>
       </div>
       <ul id="privateContactsList" class="connections-list" role="list"></ul>
     </section>
@@ -289,7 +296,7 @@
     <p>© 2026 Nearify</p>
   </footer>
 
-  <script type="module" src="../assets/js/navAuth.js?v=20261123-simple4"></script>
+  <script type="module" src="../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
   <script type="module" src="../assets/js/connections.js?v=20261212-retry1"></script>
   <script type="module" src="../assets/js/connectionsPrivate.js?v=20261212-contactflow1"></script>
 </body>
