@@ -122,12 +122,24 @@ export function buildVCard(person) {
   const reach = parseReach(person.reach);
   const note = [person.where ? `Met: ${person.where}` : "", person.note || "", "Saved with Nearify"].filter(Boolean).join("\n");
   const lines = ["BEGIN:VCARD", "VERSION:3.0", `N:${vText(family)};${vText(given)};;;`, `FN:${vText(name)}`];
+  if (person.building) lines.push(`ORG:${vText(person.building)}`);
   if (reach?.kind === "phone") lines.push(`TEL;TYPE=CELL:${reach.digits}`);
   if (reach?.kind === "email") lines.push(`EMAIL;TYPE=INTERNET:${vText(reach.value)}`);
   if (reach?.kind === "link") lines.push(`URL:${vText(reach.url)}`);
   if (reach?.kind === "text") lines.push(`X-SOCIALPROFILE:${vText(reach.value)}`);
-  lines.push(`NOTE:${vText(note)}`, "END:VCARD");
-  return lines.join("\r\n") + "\r\n";
+  if (note) lines.push(`NOTE:${vText(note)}`);
+  lines.push("END:VCARD");
+  // vCard 3.0 line folding: 75 UTF-8 octets, preserving complete codepoints.
+  return lines.map((line) => {
+    let folded = "", bytes = 0;
+    for (const char of line) {
+      const size = new TextEncoder().encode(char).length;
+      if (bytes + size > 75) { folded += "\\r\\n "; bytes = 1; }
+      folded += char;
+      bytes += size;
+    }
+    return folded;
+  }).join("\\r\\n") + "\\r\\n";
 }
 
 export function vCardFileName(person) {
