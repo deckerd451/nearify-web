@@ -119,6 +119,9 @@ function download(text, type, fileName) {
 
 function contactActions(contact) {
   const quick = el("div", { class: "hs-actions" });
+  if (typeof contact.profile_url === "string" && /^https:\/\/nearify\.org\/profile\/[0-9a-f-]+\/?$/i.test(contact.profile_url)) {
+    quick.append(el("a", { class: "hs-btn hs-btn-primary", href: contact.profile_url, text: "View profile" }));
+  }
   for (const action of reachActions(contact, { myName: state.me.card.name })) {
     const link = el("a", { class: action.primary ? "hs-btn hs-btn-primary" : "hs-btn", href: action.href, text: action.label });
     if (action.external) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
