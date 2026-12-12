@@ -484,9 +484,9 @@ async function start() {
       $("hsSetupIdentityNote").hidden = false;
       $("hsEditIdentityNote").hidden = false;
       $("hsSetupNameLabel").hidden = true;
-      $("hsSetupName").hidden = true;
+      $("hsName").hidden = true;
       $("hsSetupBuildingLabel").hidden = true;
-      $("hsSetupBuilding").hidden = true;
+      $("hsBuilding").hidden = true;
       $("hsEditNameLabel").hidden = true;
       $("hsEditName").hidden = true;
       $("hsEditBuildingLabel").hidden = true;
