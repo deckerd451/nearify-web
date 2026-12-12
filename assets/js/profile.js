@@ -347,7 +347,11 @@ async function init() {
       renderRelationshipContext(merged, { relationshipMode: fromPeopleJourney, profileId, eventId, eventRecords:events.length>0 });
       if (fromPeopleJourney) renderEncounterEvents(events);
       const history = document.getElementById("profileHistory");
-      if (history) history.hidden = document.getElementById("profileRelContext").hidden;
+      if (history) {
+        history.hidden = document.getElementById("profileRelContext").hidden;
+        // People-list profiles should explain the relationship without an extra tap.
+        history.open = fromPeopleJourney && !history.hidden;
+      }
       const summary = document.getElementById("profileHistorySummary");
       if (summary && events.length) summary.textContent = `Connection history · ${events.length} event ${events.length === 1 ? "record" : "records"}`;
     }
