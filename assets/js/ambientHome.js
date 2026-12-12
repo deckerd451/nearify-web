@@ -61,9 +61,8 @@ export function mountAmbientHome(){
     };actions(card,button,link('Review context',profileHref(person.profile_id)));
    }else actions(card,link('Review connection',profileHref(person.profile_id)));
   }else if(action.kind==='event'){
-   card=makeCard('event','Your next event','Get ready for '+(event.name||'your event'));
-   detail(card,new Date(event.starts_at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
-   detail(card,'Choose what would make this event useful before you arrive.',true);
+   card=makeCard('event','Your next event','Get ready before you arrive');
+   detail(card,'Choose what would make '+(event.name||'this event')+' useful to you.',true);
    actions(card,link('Prepare for event','/events/event.html?id='+encodeURIComponent(event.id)+'#prepare'));
   }else if(action.kind==='idle'){
    card=makeCard('idle','Start a conversation','Make your next hello easier');
