@@ -51,6 +51,11 @@ describe('contact card', () => {
     ]));
     expect(buildVCard({ name: 'Maya', reach: 'maya@example.org' })).toContain('EMAIL;TYPE=INTERNET:maya@example.org');
     expect(buildVCard({ name: 'Maya', building: 'Community Builders' })).toContain('ORG:Community Builders');
+    const structured = buildVCard({ name: 'Maya Rivera', phone: '843-555-0134', email: 'maya@example.org', organization: 'Studio', website: 'https://example.org' });
+    expect(structured).toContain('TEL;TYPE=CELL:8435550134');
+    expect(structured).toContain('EMAIL;TYPE=INTERNET:maya@example.org');
+    expect(structured).toContain('ORG:Studio');
+    expect(structured).toContain('URL:https://example.org/');
     expect(buildVCard({ name: 'Maya', note: 'A note with a longer line '.repeat(5) }).split('\r\n').every(line => new TextEncoder().encode(line).length <= 75)).toBe(true);
     expect(vCardFileName({ name: 'Maya Rivera' })).toBe('maya-rivera.vcf');
   });
