@@ -158,7 +158,7 @@ async function persistIntent(intent) {
 
   if (!currentUser?.id || !currentEvent?.id) {
     try { localStorage.setItem(intentStorageKey(), intent); } catch (_) {}
-    setIntentStatus("Your goal is saved for this session — open Nearify to keep it.");
+    setIntentStatus("Saved in this browser for this event.");
     setTimeout(() => setIntentStatus(""), 4000);
     return;
   }
