@@ -13,21 +13,31 @@ function el(tag, className, text) {
   return node;
 }
 
+const section = document.getElementById("privateContactsSection");
+const list = document.getElementById("privateContactsList");
+const states = ["privateContactsLoadingState", "privateContactsAuthState", "privateContactsEmptyState", "privateContactsErrorState"];
+
+function showState(active) {
+  states.forEach((id) => {
+    const node = document.getElementById(id);
+    if (node) node.hidden = id !== active;
+  });
+  if (list) list.hidden = active !== null;
+  if (section) section.hidden = false;
+}
+
 async function showPrivateContacts() {
-  const section = document.getElementById("privateContactsSection");
-  const list = document.getElementById("privateContactsList");
   if (!section || !list) return;
+  showState("privateContactsLoadingState");
   try {
     const { data } = await getSessionCached();
     if (!data?.session?.user) {
-      section.hidden = false;
-      section.querySelector('#privateContactsAuthState')?.removeAttribute('hidden');
+      showState("privateContactsAuthState");
       return;
     }
     const people = await createAccountStore(supabase).list();
     if (!people.length) {
-      section.hidden = false;
-      section.querySelector('#privateContactsEmptyState')?.removeAttribute('hidden');
+      showState("privateContactsEmptyState");
       return;
     }
     list.replaceChildren(...people.map((person) => {
@@ -62,10 +72,12 @@ async function showPrivateContacts() {
       li.append(contactButton, feedback);
       return li;
     }));
-    section.hidden = false;
-  } catch (_) {
-    // Optional section: the rest of the page works without it.
+    showState(null);
+  } catch (error) {
+    console.warn("[Private contacts] Could not load contacts:", error?.message || error);
+    showState("privateContactsErrorState");
   }
 }
 
+document.getElementById("privateContactsRetry")?.addEventListener("click", showPrivateContacts);
 showPrivateContacts();
