@@ -277,6 +277,7 @@ function render() {
   }
   if (!ready) return;
   $("hsMyName").textContent = state.me.card.name;
+  $("hsQrName").textContent = state.me.card.name;
   const building = state.me.card.building || "";
   $("hsMyBuilding").textContent = building;
   $("hsBuildingGroup").hidden = !building;
@@ -391,8 +392,16 @@ async function start() {
   window.addEventListener("hashchange", () => { readInvite(); render(); });
 
   setCardSide("profile", false);
-  $("hsShowQr").addEventListener("click", () => setCardSide("qr"));
-  $("hsShowCard").addEventListener("click", () => setCardSide("profile"));
+  $("hsShowQr").addEventListener("click", () => {
+    document.documentElement.classList.add("hs-qr-only");
+    document.body.classList.add("hs-qr-only");
+    setCardSide("qr");
+  });
+  $("hsShowCard").addEventListener("click", () => {
+    document.documentElement.classList.remove("hs-qr-only");
+    document.body.classList.remove("hs-qr-only");
+    setCardSide("profile");
+  });
 
   $("hsSetupForm").addEventListener("submit", (e) => {
     e.preventDefault();
