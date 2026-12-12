@@ -51,18 +51,21 @@ export function parsePeople(raw) {
     const list = JSON.parse(raw || "[]");
     if (!Array.isArray(list)) return [];
     return list.filter((p) => p && typeof p.id === "string" && typeof p.name === "string" && p.name.trim())
-      .map((p) => ({
-        id: p.id,
-        name: oneLine(p.name, LIMITS.name),
-        where: oneLine(p.where, LIMITS.where),
-        reach: oneLine(p.reach, LIMITS.reach),
-        phone: oneLine(p.phone, LIMITS.phone),
-        email: oneLine(p.email, LIMITS.email),
-        organization: oneLine(p.organization, LIMITS.organization),
-        website: oneLine(p.website, LIMITS.website),
-        note: clean(p.note, LIMITS.note),
-        savedAt: typeof p.savedAt === "string" ? p.savedAt : new Date(0).toISOString(),
-      }));
+      .map((p) => {
+        const legacy = legacyReachFields(p.reach);
+        return {
+          id: p.id,
+          name: oneLine(p.name, LIMITS.name),
+          where: oneLine(p.where, LIMITS.where),
+          reach: oneLine(p.reach, LIMITS.reach),
+          phone: oneLine(p.phone, LIMITS.phone) || legacy.phone || "",
+          email: oneLine(p.email, LIMITS.email) || legacy.email || "",
+          organization: oneLine(p.organization, LIMITS.organization),
+          website: oneLine(p.website, LIMITS.website) || legacy.website || "",
+          note: clean(p.note, LIMITS.note),
+          savedAt: typeof p.savedAt === "string" ? p.savedAt : new Date(0).toISOString(),
+        };
+      });
   } catch (_) {
     return [];
   }
