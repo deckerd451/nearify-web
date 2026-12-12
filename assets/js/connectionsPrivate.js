@@ -3,8 +3,8 @@
  * These are separate from event saves and direct connections; owner-only.
  */
 import { supabase, getSessionCached } from "./supabaseClient.js";
-import { createAccountStore, makePerson } from "./localPeople.js?v=20261118-reach1";
-import { reachActions, downloadVCard } from "./reach.js?v=20261212-contactcard3";
+import { createAccountStore, makePerson } from "./localPeople.js?v=20261212-structured1";
+import { reachActions, downloadVCard } from "./reach.js?v=20261212-structured1";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -179,7 +179,9 @@ form?.addEventListener("submit", async (event) => {
   } catch (error) {
     console.warn("[Private contacts] Could not save contact:", error?.message || error);
     if (formStatus) {
-      formStatus.textContent = "Couldn’t save this contact. Please try again.";
+      formStatus.textContent = error?.message?.includes("database update")
+        ? "The contact database update is needed before these fields can be saved. Your existing contacts are safe."
+        : "Couldn’t save this contact. Please try again.";
       formStatus.hidden = false;
     }
   } finally {
