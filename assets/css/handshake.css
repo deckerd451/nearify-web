@@ -74,6 +74,7 @@
 .hs-card-back { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; text-align: center; }
 .hs-card-person { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .hs-my-avatar { display: grid; place-items: center; flex: 0 0 60px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #7c5cff, #3ec6ff); color: #fff; font-family: var(--nf-display); font-size: 18px; font-weight: 800; }
+.hs-my-avatar-image { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .hs-card-identity { min-width: 0; }
 .hs-my-name { margin: 0; font-size: 32px; overflow-wrap: anywhere; }
 .hs-card-facts { margin: 22px 0 0; }

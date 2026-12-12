@@ -279,7 +279,13 @@ function render() {
   const building = state.me.card.building || "";
   $("hsMyBuilding").textContent = building;
   $("hsBuildingGroup").hidden = !building;
-  $("hsMyAvatar").textContent = state.me.card.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] || "").join("").toUpperCase();
+  const avatar = $("hsMyAvatar");
+  if (accountProfile?.avatar_url && /^https:\/\//.test(accountProfile.avatar_url)) {
+    const image = el("img", { src: accountProfile.avatar_url, alt: "", class: "hs-my-avatar-image" });
+    avatar.replaceChildren(image);
+  } else {
+    avatar.textContent = state.me.card.name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] || "").join("").toUpperCase();
+  }
   const order = { request: 0, offered: 1, sent: 2, accepted: 2, connected: 3 };
   const entries = Object.entries(state.people).sort(([, a], [, b]) => order[a.status] - order[b.status] || b.since - a.since);
   const notes = Object.entries(state.notes || {}).sort(([, a], [, b]) => b.savedAt - a.savedAt);
@@ -341,6 +347,7 @@ function readInvite() {
 }
 
 let account = null;
+let accountProfile = null;
 
 /** Brings people from the old "Save someone" page in this browser into Handshakes. */
 async function moveBrowserSaved() {
@@ -461,11 +468,31 @@ async function start() {
   poll();
   account = await connectAccount();
   if (account) {
-    if (!state.me) {
-      const profile = await account.profile().catch(() => null);
-      if (profile?.name && !$("hsName").value) $("hsName").value = profile.name;
-      if (profile?.building && !$("hsBuilding").value) $("hsBuilding").value = profile.building;
+    accountProfile = await account.profile().catch(() => null);
+    if (accountProfile?.name) {
+      const canonical = { name: accountProfile.name, building: accountProfile.building || "" };
+      $("hsName").value = canonical.name;
+      $("hsBuilding").value = canonical.building;
+      if (state.me) {
+        await P.setUp(state, canonical);
+        await saveState(state);
+        newInvite();
+        fillEdit();
+      }
+      $("hsSetupIdentity").hidden = false;
+      $("hsEditIdentity").hidden = false;
+      $("hsSetupIdentityNote").hidden = false;
+      $("hsEditIdentityNote").hidden = false;
+      $("hsSetupNameLabel").hidden = true;
+      $("hsName").hidden = true;
+      $("hsSetupBuildingLabel").hidden = true;
+      $("hsBuilding").hidden = true;
+      $("hsEditNameLabel").hidden = true;
+      $("hsEditName").hidden = true;
+      $("hsEditBuildingLabel").hidden = true;
+      $("hsEditBuilding").hidden = true;
     }
+    render();
     renderAccount();
   }
 }

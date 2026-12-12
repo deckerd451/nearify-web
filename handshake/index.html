@@ -51,10 +51,13 @@
     <form class="nf-paper hs-setup" id="hsSetupForm" method="dialog" novalidate>
       <div id="hsSetup">
         <h2 class="hs-setup-title">Make your card</h2>
-        <label class="hs-label" for="hsName">Your name</label>
-        <input class="hs-input" id="hsName" type="text" maxlength="40" autocomplete="off" autocapitalize="words" required />
-        <label class="hs-label" for="hsBuilding">What you're building <span class="hs-optional">(optional)</span></label>
-        <input class="hs-input" id="hsBuilding" type="text" maxlength="80" autocomplete="off" />
+        <div id="hsSetupIdentity">
+          <label class="hs-label" id="hsSetupNameLabel" for="hsName">Your name</label>
+          <input class="hs-input" id="hsName" type="text" maxlength="40" autocomplete="off" autocapitalize="words" required />
+          <label class="hs-label" id="hsSetupBuildingLabel" for="hsBuilding">What you're building <span class="hs-optional">(optional)</span></label>
+          <input class="hs-input" id="hsBuilding" type="text" maxlength="80" autocomplete="off" />
+        </div>
+        <p class="hs-note" id="hsSetupIdentityNote" hidden>Your name and Building come from your Nearify profile.</p>
         <label class="hs-label" for="hsReach">How to reach me <span class="hs-optional">(optional)</span></label>
         <input class="hs-input" id="hsReach" type="text" maxlength="120" autocomplete="off" inputmode="email" placeholder="Phone, email or a link" />
         <p class="hs-hint">Shared only with people you connect with. Once they save it, it's theirs.</p>
@@ -133,10 +136,13 @@
         <details class="hs-more" id="hsEdit">
           <summary>Edit your card</summary>
           <form id="hsEditForm" method="dialog" novalidate>
-            <label class="hs-label" for="hsEditName">Your name</label>
-            <input class="hs-input" id="hsEditName" type="text" maxlength="40" autocomplete="off" autocapitalize="words" required />
-            <label class="hs-label" for="hsEditBuilding">What you're building <span class="hs-optional">(optional)</span></label>
-            <input class="hs-input" id="hsEditBuilding" type="text" maxlength="80" autocomplete="off" />
+            <div id="hsEditIdentity">
+              <label class="hs-label" id="hsEditNameLabel" for="hsEditName">Your name</label>
+              <input class="hs-input" id="hsEditName" type="text" maxlength="40" autocomplete="off" autocapitalize="words" required />
+              <label class="hs-label" id="hsEditBuildingLabel" for="hsEditBuilding">What you're building <span class="hs-optional">(optional)</span></label>
+              <input class="hs-input" id="hsEditBuilding" type="text" maxlength="80" autocomplete="off" />
+            </div>
+            <p class="hs-note" id="hsEditIdentityNote" hidden>Your name and Building come from your Nearify profile.</p>
             <label class="hs-label" for="hsEditReach">How to reach me <span class="hs-optional">(optional)</span></label>
             <input class="hs-input" id="hsEditReach" type="text" maxlength="120" autocomplete="off" placeholder="Phone, email or a link" />
             <p class="hs-note">Shared only with people you connect with. Once they save it, it's theirs. Removing it here stops sharing it, but can't take it off phones it's already saved to.</p>
@@ -192,6 +198,6 @@
 
   <script type="module" src="../assets/js/navAuth.js?v=20261123-simple4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-  <script type="module" src="../assets/js/handshake/page.js?v=20261123-simple3"></script>
+  <script type="module" src="../assets/js/handshake/page.js?v=20261212-canonical1"></script>
 </body>
 </html>
