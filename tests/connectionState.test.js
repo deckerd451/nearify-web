@@ -6,6 +6,7 @@ import {
   buildConnectionStateMap,
   confirmedOnly,
   performSave,
+  excludeOwnProfile,
 } from "../assets/js/connectionState.js";
 
 describe("stateFromLabel — caller-relative card/row state", () => {
@@ -198,5 +199,30 @@ describe("performSave — save / save-back write path", () => {
     // Not reset on success — the button is replaced by a status label, so it
     // must never become clickable again.
     expect(inFlight).toBe(true);
+  });
+});
+
+describe("excludeOwnProfile — never show the signed-in user as their own connection", () => {
+  const rows = [
+    { profile_id: "other-1" },
+    { profile_id: "profile-self" },
+    { profile_id: "auth-self" },
+    { guest_name: "Unclaimed guest" },
+    { target_profile_id: "profile-self", guest_name: "My claimed guest record" },
+    { target_profile_id: "other-2", guest_name: "Other claimed guest" },
+  ];
+
+  it("filters both auth and Nearify profile IDs, including claimed guest targets", () => {
+    expect(excludeOwnProfile(rows, ["auth-self", "profile-self"])).toEqual([
+      { profile_id: "other-1" },
+      { guest_name: "Unclaimed guest" },
+      { target_profile_id: "other-2", guest_name: "Other claimed guest" },
+    ]);
+  });
+
+  it("accepts a Set and safely handles missing rows or IDs", () => {
+    expect(excludeOwnProfile(rows, new Set(["profile-self"]))).toHaveLength(5);
+    expect(excludeOwnProfile(null, "profile-self")).toEqual([]);
+    expect(excludeOwnProfile(rows, null)).toEqual(rows);
   });
 });

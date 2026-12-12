@@ -143,3 +143,23 @@ export async function performSave({
   // cannot be re-submitted after it has been replaced by a status label.
   return { ok: true, state: stateFromConfirmResult(result) };
 }
+
+
+/**
+ * Remove the signed-in person's own profile from connection rows.
+ * Accepts both auth user ID and Nearify profile ID because they are distinct
+ * identifiers in this app.
+ * @param {Array} rows
+ * @param {string|string[]|Set<string>|null|undefined} ownIds
+ * @returns {Array}
+ */
+export function excludeOwnProfile(rows, ownIds) {
+  if (!Array.isArray(rows)) return [];
+  const ids = ownIds instanceof Set
+    ? ownIds
+    : new Set((Array.isArray(ownIds) ? ownIds : [ownIds]).filter(Boolean));
+  return rows.filter((row) => {
+    const profileId = row?.profile_id || row?.target_profile_id;
+    return !profileId || !ids.has(profileId);
+  });
+}
