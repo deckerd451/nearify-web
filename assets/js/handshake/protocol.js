@@ -61,6 +61,15 @@ export async function setUp(state, card, reach = "") {
 const connected = (state) => Object.entries(state.people).filter(([, p]) => p.status === "connected").map(([pub]) => pub);
 
 /** Change how people you're connected with can reach you, and tell them. */
+/** Update the shared card and refresh it for people already connected. */
+export async function updateCard(state, mailbox, card) {
+  const clean = cleanCard(card);
+  if (!clean) throw new Error("Add your name first.");
+  state.me.card = clean;
+  for (const pub of connected(state)) await sendTo(state, mailbox, pub, { t: "card", card: clean });
+  return clean;
+}
+
 export async function setReach(state, mailbox, value) {
   const reach = cleanReach(value);
   if (reach === (state.me.reach || "")) return 0;
@@ -199,6 +208,12 @@ async function applyLink(state, mailbox, pub, payload, now) {
   const msg = await open(await secretWith(state, pub), "link", payload);
   const person = state.people[pub];
   if (!person) return false;
+  if (msg?.t === "card" && person.status === "connected") {
+    const card = cleanCard(msg.card);
+    if (!card) return false;
+    state.people[pub] = { ...person, card };
+    return true;
+  }
   if (msg?.t === "accept" && person.status === "sent") {
     state.people[pub] = connectedPerson(person, msg, now);
     if (state.me.reach) await sendTo(state, mailbox, pub, { t: "reach", reach: state.me.reach });
