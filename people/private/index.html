@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Private contacts | Nearify</title>
+  <meta name="description" content="Your private contacts and personal notes, visible only to you." />
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261101-mobile1" />
+  <link rel="stylesheet" href="../../assets/css/people.css?v=20261212-cohesive1" />
+  <link rel="stylesheet" href="../../assets/css/follow-up.css?v=20261106-ambient1" />
+  <style>
+    .private-page { max-width: 860px; margin: 0 auto; padding: 28px 20px 64px; }
+    .private-page h1 { margin: 18px 0 8px; font-size: clamp(28px,5vw,36px); color: #f7f7ff; }
+    .private-lede { margin: 0 0 24px; color: #c0c4dc; line-height: 1.55; }
+    .private-contacts { border-top: 1px solid rgba(197,184,255,.2); padding-top: 20px; }
+    .private-contacts-head { margin-bottom: 16px; }
+    .private-contacts-head h2 { margin: 0; font-size: 19px; color: #f7f7ff; }
+    .private-contacts-add { display: block; margin-top: 5px; color: #c0c4dc; font-size: 13px; }
+    .private-contact { display: block; padding: 18px; border: 1px solid rgba(197,184,255,.18); border-radius: 12px; background: #171c2e; }
+    .private-contact-name { margin: 0 0 6px; color: #f7f7ff; font-size: 17px; }
+    .private-contact-met,.private-contact-note { margin: 6px 0; color: #c0c4dc; line-height: 1.5; overflow-wrap: anywhere; }
+    .private-contact-reach { display: inline-block; margin: 8px 0; color: #d0c5ff; overflow-wrap: anywhere; }
+    .private-contact-status { color: #c0c4dc; font-size: 13px; }
+    .private-state { margin: 28px 0; color: #c0c4dc; line-height: 1.55; }
+    .private-state[hidden] { display: none; }
+    .private-contact .btn { margin-top: 8px; }
+    @media(max-width:640px) { .private-page { padding: 20px 16px 48px; } }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="nav-container">
+    <header class="nav">
+      <div class="logo"><a href="../../index.html" aria-label="Nearify Home"><img class="logo-img" src="../../assets/images/nearify-logo.png?v=20260909" alt="" /><span class="logo-text">Nearify</span></a></div>
+      <div class="nav-links"><a href="/events/">Events</a><a href="/people/" aria-current="page">People</a></div>
+      <button class="nav-hamburger" id="navHamburger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </header>
+    <nav class="nav-drawer" id="navDrawer" aria-label="Site navigation"><a href="/events/">Events</a><a href="/people/">People</a></nav>
+  </div>
+  <main id="main-content" class="private-page">
+    <a class="people-home-link" href="/people/">People</a>
+    <h1>Private contacts</h1>
+    <p class="private-lede">People you added yourself, separate from event saves and Nearify connections. Your notes and contact details are visible only to you.</p>
+    <section id="privateContactsSection" class="private-contacts" aria-labelledby="privateContactsHeading" hidden>
+      <div class="private-contacts-head">
+        <h2 id="privateContactsHeading">People you added</h2>
+        <span class="private-contacts-add">Saved privately</span>
+      </div>
+      <p id="privateContactsAuthState" class="private-state" hidden>Sign in to view your private contacts. <a href="/join/">Sign in</a>.</p>
+      <p id="privateContactsEmptyState" class="private-state" hidden>You haven’t added any private contacts yet.</p>
+      <ul id="privateContactsList" class="connections-list" role="list"></ul>
+    </section>
+  </main>
+  <footer class="footer">
+    <nav class="footer-links"><a href="/events/">Events</a><a href="/vision.html">Vision</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/support.html">Support</a><a href="mailto:hello@nearify.org">Contact</a></nav>
+    <p>© 2026 Nearify</p>
+  </footer>
+  <script type="module" src="../../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
+  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-privatecontacts1"></script>
+</body>
+</html>
