@@ -1,7 +1,6 @@
 /**
- * connectionsPrivate.js — on /connections/, list the people the signed-in
- * person saved by hand on /save/. Owner-only rows; shows nothing on error
- * (for example before the private_contacts table exists).
+ * connectionsPrivate.js — render the signed-in person's private contacts.
+ * These are separate from event saves and direct connections; owner-only.
  */
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { createAccountStore } from "./localPeople.js?v=20261118-reach1";
@@ -20,9 +19,17 @@ async function showPrivateContacts() {
   if (!section || !list) return;
   try {
     const { data } = await getSessionCached();
-    if (!data?.session?.user) return;
+    if (!data?.session?.user) {
+      section.hidden = false;
+      section.querySelector('#privateContactsAuthState')?.removeAttribute('hidden');
+      return;
+    }
     const people = await createAccountStore(supabase).list();
-    if (!people.length) return;
+    if (!people.length) {
+      section.hidden = false;
+      section.querySelector('#privateContactsEmptyState')?.removeAttribute('hidden');
+      return;
+    }
     list.replaceChildren(...people.map((person) => {
       const li = el("li", "private-contact");
       li.setAttribute("role", "listitem");
