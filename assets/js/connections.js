@@ -226,6 +226,42 @@ function renderRecoveredGuest(conn) {
   return li;
 }
 
+function mountConnectionSearch(listEl, total) {
+  if (total < 5) return;
+  const wrapper = document.createElement("div");
+  wrapper.className = "connections-search";
+  const label = document.createElement("label");
+  label.htmlFor = "connectionSearch";
+  label.textContent = "Find someone";
+  const input = document.createElement("input");
+  input.id = "connectionSearch";
+  input.type = "search";
+  input.placeholder = "Search names or events";
+  input.autocomplete = "off";
+  const status = document.createElement("p");
+  status.className = "connections-search-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  wrapper.append(label, input, status);
+  listEl.parentNode.insertBefore(wrapper, listEl);
+
+  const rows = Array.from(listEl.children);
+  const update = () => {
+    const query = input.value.trim().toLocaleLowerCase();
+    let visible = 0;
+    rows.forEach((row) => {
+      const matches = !query || row.textContent.toLocaleLowerCase().includes(query);
+      row.hidden = !matches;
+      if (matches) visible++;
+    });
+    status.textContent = query
+      ? visible + (visible === 1 ? " person found" : " people found")
+      : total + (total === 1 ? " person" : " people");
+  };
+  input.addEventListener("input", update);
+  update();
+}
+
 async function loadConnections() {
   const loadingEl = document.getElementById("connectionsLoadingState");
   const authEl    = document.getElementById("connectionsAuthState");
