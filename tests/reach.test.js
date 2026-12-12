@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildVCard, cardMessage, parseReach, reachActions, vCardFileName } from '../assets/js/reach.js';
+import { buildVCard, cardMessage, parseReach, parseVCards, reachActions, vCardFileName } from '../assets/js/reach.js';
 
 describe('reading how to reach someone', () => {
   it('recognizes phones, emails and links', () => {
@@ -58,5 +58,20 @@ describe('contact card', () => {
     expect(structured).toContain('URL:https://example.org/');
     expect(buildVCard({ name: 'Maya', note: 'A note with a longer line '.repeat(5) }).split('\r\n').every(line => new TextEncoder().encode(line).length <= 75)).toBe(true);
     expect(vCardFileName({ name: 'Maya Rivera' })).toBe('maya-rivera.vcf');
+  });
+});
+
+
+describe('vCard exchange', () => {
+  it('imports multiple cards, folded lines, escaped values and structured fields', () => {
+    const cards = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Rivera;Maya;;;\r\nFN:Maya Rivera\r\nTEL;TYPE=CELL:+1 843 555 0134\r\nEMAIL;TYPE=INTERNET:maya@example.org\r\nORG:Studio\r\nURL:https://example.org\r\nNOTE:Met at coffee\\, ask about launch\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nFN:Alex\r\nEND:VCARD\r\n";
+    expect(parseVCards(cards)).toEqual([
+      { name: "Maya Rivera", phone: "+1 843 555 0134", email: "maya@example.org", organization: "Studio", website: "https://example.org", note: "Met at coffee, ask about launch" },
+      { name: "Alex", phone: "", email: "", organization: "", website: "", note: "" },
+    ]);
+  });
+
+  it('ignores malformed cards and cards without a usable name', () => {
+    expect(parseVCards("not a vCard\nBEGIN:VCARD\nVERSION:3.0\nEND:VCARD")).toEqual([]);
   });
 });

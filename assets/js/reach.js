@@ -180,3 +180,60 @@ export function reachLabel(person) {
   const reach = parseReach(person?.reach);
   return reach ? reach.value : "";
 }
+
+
+/** Decode the escaped text used by vCard 3.0/4.0. */
+function unvText(value) {
+  return String(value || "").replace(/\\[nN]/g, "\n").replace(/\\([\\,;])/g, "$1");
+}
+
+/** Parse one or more user-selected vCards without accessing the device address book. */
+export function parseVCards(input) {
+  const text = String(input || "").replace(/^\uFEFF/, "");
+  const unfolded = text.replace(/\r?\n[ \t]/g, "");
+  const cards = unfolded.split(/(?=BEGIN:VCARD\s*\r?\n)/i).filter((part) => /BEGIN:VCARD/i.test(part) && /END:VCARD/i.test(part));
+  return cards.map((card) => {
+    const fields = {};
+    for (const line of card.split(/\r?\n/)) {
+      const colon = line.indexOf(":");
+      if (colon < 1) continue;
+      const left = line.slice(0, colon).split(";");
+      const key = left[0].split(".").pop().toUpperCase();
+      const value = line.slice(colon + 1);
+      (fields[key] ||= []).push({ params: left.slice(1), value });
+    }
+    const first = (key) => fields[key]?.[0]?.value || "";
+    const nameParts = first("N").split(";");
+    const name = unvText(first("FN") || [nameParts[1], nameParts[0]].filter(Boolean).join(" "));
+    if (!name.trim()) return null;
+    const tel = fields.TEL?.[0]?.value || "";
+    const email = fields.EMAIL?.[0]?.value || "";
+    const organization = unvText(first("ORG").split(";")[0]);
+    const rawUrl = first("URL");
+    const website = /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
+    return {
+      name,
+      phone: unvText(tel),
+      email: unvText(email),
+      organization,
+      website,
+      note: unvText(first("NOTE")),
+    };
+  }).filter(Boolean);
+}
+
+/** Download all selected private contacts as one multi-card vCard file. */
+export function downloadVCards(people) {
+  const content = (people || []).map(buildVCard).join("");
+  if (!content) return "";
+  const blob = new Blob([content], { type: "text/vcard;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "nearify-contacts.vcf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return link.download;
+}

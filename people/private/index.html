@@ -54,7 +54,9 @@
     <section id="privateContactsSection" class="private-contacts" aria-labelledby="privateContactsHeading">
       <div class="private-contacts-head">
         <h2 id="privateContactsHeading">People you added</h2>
-        <span class="private-contacts-add">Saved privately</span>
+        <span class="private-contacts-add">Saved privately · Only you can see these contacts</span>
+        <div class="private-contact-actions" aria-label="Contact exchange"><button id="privateContactsExport" class="btn" type="button">Export all contacts</button><button id="privateContactsImportButton" class="btn" type="button">Import from phone</button><input id="privateContactsImportFile" type="file" accept=".vcf,text/vcard" hidden /></div>
+        <p id="privateContactsExchangeStatus" class="private-form-status" role="status" aria-live="polite" hidden></p>
       </div>
       <form id="privateContactForm" class="private-add-form" hidden>
         <h3 id="privateContactFormHeading">Add a private contact</h3>

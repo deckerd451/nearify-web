@@ -4,7 +4,7 @@
  */
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { createAccountStore, makePerson } from "./localPeople.js?v=20261212-structured1";
-import { reachActions, downloadVCard } from "./reach.js?v=20261212-structured1";
+import { reachActions, downloadVCard, downloadVCards, parseVCards } from "./reach.js?v=20261212-vcard1";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -22,7 +22,7 @@ const submitButton = document.getElementById("privateContactSubmit");
 const cancelButton = document.getElementById("privateContactCancel");
 const formStatus = document.getElementById("privateContactFormStatus");
 let accountStore = null;
-let editingPerson = null;
+let editingPerson = null;\nconst exchangeStatus = document.getElementById("privateContactsExchangeStatus");\nconst importFile = document.getElementById("privateContactsImportFile");\nconst normalized = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function setFormMode(person = null) {
   editingPerson = person;
@@ -194,3 +194,56 @@ form?.addEventListener("submit", async (event) => {
 cancelButton?.addEventListener("click", () => resetForm());
 document.getElementById("privateContactsRetry")?.addEventListener("click", showPrivateContacts);
 showPrivateContacts();
+
+
+document.getElementById("privateContactsExport")?.addEventListener("click", () => {
+  const people = window.__nearifyPrivatePeople || [];
+  if (!people.length) {
+    if (exchangeStatus) { exchangeStatus.textContent = "There are no private contacts to export yet."; exchangeStatus.hidden = false; }
+    return;
+  }
+  downloadVCards(people);
+  if (exchangeStatus) { exchangeStatus.textContent = `Ready to open in Contacts: ${people.length} private contact${people.length === 1 ? "" : "s"} in one file.`; exchangeStatus.hidden = false; }
+});
+
+document.getElementById("privateContactsImportButton")?.addEventListener("click", () => importFile?.click());
+importFile?.addEventListener("change", async () => {
+  const file = importFile.files?.[0];
+  importFile.value = "";
+  if (!file || !accountStore) return;
+  if (file.size > 2 * 1024 * 1024) {
+    if (exchangeStatus) { exchangeStatus.textContent = "That contact file is too large. Choose a file under 2 MB."; exchangeStatus.hidden = false; }
+    return;
+  }
+  try {
+    const imported = parseVCards(await file.text());
+    if (!imported.length) throw new Error("No readable contacts were found in that file.");
+    const existing = await accountStore.list();
+    const seen = new Set();
+    const keyFor = (p) => {
+      const email = normalized(p.email);
+      const phone = normalized(p.phone);
+      return email ? "e:" + email : phone.length >= 7 ? "p:" + phone : "";
+    };
+    existing.forEach((p) => { const key = keyFor(p); if (key) seen.add(key); });
+    const additions = [];
+    let duplicates = 0, invalid = 0;
+    for (const item of imported) {
+      const person = makePerson(item);
+      if (!person) { invalid++; continue; }
+      const key = keyFor(person);
+      if (key && seen.has(key)) { duplicates++; continue; }
+      if (key) seen.add(key);
+      additions.push(person);
+    }
+    if (additions.length) await accountStore.importAll(additions);
+    await showPrivateContacts();
+    if (exchangeStatus) {
+      exchangeStatus.textContent = `Imported ${additions.length} contact${additions.length === 1 ? "" : "s"}; skipped ${duplicates} likely duplicate${duplicates === 1 ? "" : "s"} and ${invalid} without a name. Existing contacts and private notes were not overwritten.`;
+      exchangeStatus.hidden = false;
+    }
+  } catch (error) {
+    console.warn("[Private contacts] Import failed:", error?.message || error);
+    if (exchangeStatus) { exchangeStatus.textContent = error?.message || "Couldn’t read that contact file."; exchangeStatus.hidden = false; }
+  }
+});
