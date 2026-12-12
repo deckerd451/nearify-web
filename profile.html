@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="assets/css/styles.css?v=20261101-mobile1" />
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
   <link rel="stylesheet" href="assets/css/follow-up.css?v=20261106-ambient1" />
-  <link rel="stylesheet" href="/assets/css/profile-conversation.css?v=20261114-context1" />
+  <link rel="stylesheet" href="/assets/css/profile-conversation.css?v=20261212-backtop1" />
   <link rel="stylesheet" href="/assets/css/profile-card.css?v=20261118-card1" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&display=swap" />
   <link rel="stylesheet" href="/assets/css/paper-card.css?v=20261118-paper1" />
@@ -58,6 +58,7 @@
 
     <!-- Profile content -->
     <section id="profileContent" class="profile-card-wrapper" hidden>
+      <a id="profileBackBtn" href="/connections/" class="btn secondary profile-back-link" style="display:none" hidden>← People you’ve met</a>
       <div class="profile-card">
         <div class="nf-paper profile-paper">
           <div id="profileAvatar" class="profile-avatar-wrap"></div>
@@ -75,7 +76,6 @@
         </details>
 
         <div class="profile-actions">
-          <a id="profileBackBtn" href="/connections/" class="btn secondary" hidden>← People you’ve met</a>
           <button id="profileOpenAppBtn" type="button" class="btn primary">Open Nearify</button>
           <a
             id="profileGetAppLink"
