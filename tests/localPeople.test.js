@@ -17,6 +17,11 @@ describe('making a person', () => {
     expect(p.id).toMatch(/\S{8,}/);
   });
 
+  it('normalizes structured contact fields', () => {
+    const p = makePerson({ name: 'Maya', phone: ' 843-555-0134 ', email: 'maya@example.org', organization: ' Studio ', website: 'https://example.org' });
+    expect(p).toMatchObject({ phone: '843-555-0134', email: 'maya@example.org', organization: 'Studio', website: 'https://example.org' });
+  });
+
   it('drops bad stored rows instead of failing', () => {
     expect(parsePeople('not json')).toEqual([]);
     expect(parsePeople('{"a":1}')).toEqual([]);
@@ -40,8 +45,8 @@ describe('device store', () => {
 
 describe('account store', () => {
   it('maps rows both ways and upserts on the owner + client id', async () => {
-    const person = { id: 'c1', name: 'Maya', where: '', reach: '', note: 'launch', savedAt: '2026-11-18T15:00:00Z' };
-    expect(toRow(person)).toEqual({ client_id: 'c1', name: 'Maya', met_where: null, note: 'launch', saved_at: '2026-11-18T15:00:00Z', reach: null });
+    const person = { id: 'c1', name: 'Maya', where: '', reach: '', phone: '8435550134', email: 'maya@example.org', organization: 'Studio', website: 'https://example.org', note: 'launch', savedAt: '2026-11-18T15:00:00Z' };
+    expect(toRow(person)).toEqual({ client_id: 'c1', name: 'Maya', met_where: null, note: 'launch', saved_at: '2026-11-18T15:00:00Z', reach: null, phone: '8435550134', email: 'maya@example.org', organization: 'Studio', website: 'https://example.org' });
     expect(toRow(person, { withReach: false })).not.toHaveProperty('reach');
     expect(fromRow(toRow(person))).toEqual(person);
     const upsert = vi.fn().mockResolvedValue({ error: null });
