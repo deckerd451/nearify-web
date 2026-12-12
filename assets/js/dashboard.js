@@ -1,5 +1,4 @@
 import {mountAmbientHome} from './ambientHome.js?v=20261212-connections1';
-import {mountHomeNearifyCard} from './homeNearifyCard.js?v=20261211-homecard';
 /**
  * dashboard.js — Event Control Center
  *
@@ -22,7 +21,6 @@ import { buildEventDecisionReasons, buildKnownAttendeeReason, computeEventDecisi
 import { pollingCoordinator } from "./pollingCoordinator.js";
 logger.log("[Dashboard] dashboard.js loaded");
 const ambientHome = mountAmbientHome();
-const homeNearifyCard = mountHomeNearifyCard();
 let dashboardRevision = 0;
 let dashboardActor = null;
 
@@ -1387,7 +1385,6 @@ function initDashboard() {
     }
 
     if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session?.user)) {
-      homeNearifyCard.clear();
       pollingCoordinator.stop(DASHBOARD_EVENTS_POLL_KEY);
       showLanding();
     } else if (event === "SIGNED_IN" || (event === "INITIAL_SESSION" && session?.user)) {
@@ -1406,7 +1403,6 @@ async function loadDashboard() {
   loadDashboard._revision = revision;
   loadDashboard._inFlight = (async () => {
   showLoading();
-  homeNearifyCard.refresh();
 
   try {
     // Homepage focuses on recommendations + connections. Organizer event
