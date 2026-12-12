@@ -24,8 +24,17 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 export function cleanCard(card) {
   const name = String(card?.name ?? "").replace(CONTROL, "").trim().slice(0, 40);
   const building = String(card?.building ?? "").replace(CONTROL, "").trim().slice(0, 80);
-  if (!name) return null;
-  return building ? { name, building } : { name };
+  const safeUrl = (value, hostOnly = false) => {
+    try {
+      const url = new URL(String(value || ""));
+      if (url.protocol !== "https:" || !url.hostname) return "";
+      if (hostOnly && url.hostname !== "nearify.org") return "";
+      return url.href.slice(0, 1000);
+    } catch (_) { return ""; }
+  };
+  const avatar_url = safeUrl(card?.avatar_url);
+  const profile_url = safeUrl(card?.profile_url, true);
+  return { name, ...(building ? { building } : {}), ...(avatar_url ? { avatar_url } : {}), ...(profile_url ? { profile_url } : {}) };
 }
 
 export function cleanReach(value) {
@@ -86,6 +95,9 @@ export function createInvite(state, origin, now = Date.now()) {
   const r = randomId();
   state.invites = [...state.invites.filter((i) => now - i.createdAt < INVITE_MINUTES * 60000), { r, createdAt: now }].slice(-MAX_INVITES);
   const params = new URLSearchParams({ v: "1", k: state.me.pub, r, n: state.me.card.name });
+  if (state.me.card.building) params.set("b", state.me.card.building);
+  if (state.me.card.avatar_url) params.set("a", state.me.card.avatar_url);
+  if (state.me.card.profile_url) params.set("u", state.me.card.profile_url);
   return `${origin}/handshake/#${params}`;
 }
 
@@ -93,7 +105,7 @@ export function parseInvite(hash) {
   const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
   const k = params.get("k") || "";
   const r = params.get("r") || "";
-  const card = cleanCard({ name: params.get("n") });
+  const card = cleanCard({ name: params.get("n"), building: params.get("b"), avatar_url: params.get("a"), profile_url: params.get("u") });
   if (params.get("v") !== "1" || !PUB_PATTERN.test(k) || !BOX_PATTERN.test(r) || !card) return null;
   return { pub: k, r, card };
 }
