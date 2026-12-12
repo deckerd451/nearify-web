@@ -18,19 +18,6 @@ function getInitials(name) {
     .join("");
 }
 
-function formatDate(iso) {
-  if (!iso) return null;
-  try {
-    return new Date(iso).toLocaleDateString(undefined, {
-      month: "short",
-      day:   "numeric",
-      year:  "numeric",
-    });
-  } catch {
-    return null;
-  }
-}
-
 function stateLabelText(state) {
   switch (state) {
     case CONNECTION_STATE.CONNECTED: return "Saved each other";
@@ -131,17 +118,11 @@ function renderConnection(conn) {
   const state      = stateFromLabel(conn.relationship_label);
   const profileUrl = `/profile/${encodeURIComponent(conn.profile_id)}?from=connections`;
 
-  const metaParts = [];
-  if (conn.first_encounter_event_name) {
-    metaParts.push("Met at " + conn.first_encounter_event_name);
-  }
-  if (conn.encounter_count > 1) {
-    metaParts.push(conn.encounter_count + " events together");
-  }
-  if (conn.last_encounter_at) {
-    const d = formatDate(conn.last_encounter_at);
-    if (d) metaParts.push("Last seen " + d);
-  }
+  // Keep the list focused on identity and the event that provides context.
+  // Repeat encounters and dates remain available in the person's profile history.
+  const metaParts = conn.first_encounter_event_name
+    ? ["Met at " + conn.first_encounter_event_name]
+    : [];
 
   const li = document.createElement("li");
   li.setAttribute("role", "listitem");
