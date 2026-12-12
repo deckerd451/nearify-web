@@ -104,9 +104,9 @@ export function toRow(person, { withStructured = true, withReach = true } = {}) 
 function legacyReachFields(reach) {
   const value = oneLine(reach, LIMITS.reach);
   if (!value) return {};
-  if (/^[^\\s@<>()",;:]+@[^\\s@<>()",;:]+\\.[a-z]{2,}$/i.test(value)) return { email: value };
-  if (/^[+()\\d][\\d\\s().-]*$/.test(value) && value.replace(/\\D/g, "").length >= 7) return { phone: value };
-  if (/^(https?:\\/\\/)?[a-z0-9-]+(\\.[a-z0-9-]+)+(\\/\\S*)?$/i.test(value)) return { website: /^https?:\\/\\//i.test(value) ? value : "https://" + value };
+  if (/^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i.test(value)) return { email: value };
+  if (/^[+()\d][\d\s().-]*$/.test(value) && value.replace(/\\D/g, "").length >= 7) return { phone: value };
+  if (/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\\S*)?$/i.test(value)) return { website: /^https?:\/\//i.test(value) ? value : "https://" + value };
   return {};
 }
 export function fromRow(row) {
@@ -123,6 +123,7 @@ export function fromRow(row) {
 // working without it rather than failing the whole account store.
 const MISSING_COLUMN = new Set(["42703", "PGRST204"]);
 const isMissingColumn = (error) => Boolean(error && (MISSING_COLUMN.has(error.code) || /column|schema cache/i.test(error.message || "")));
+const isMissingStructuredColumn = (error) => Boolean(error && /(phone|email|organization|website)/i.test(error.message || ""));
 
 /** A store backed by the signed-in person's private_contacts rows. */
 export function createAccountStore(supabase) {
@@ -133,7 +134,7 @@ export function createAccountStore(supabase) {
     const send = () => supabase.from("private_contacts")
       .upsert(people.map((p) => toRow(p, { withReach, withStructured })), { onConflict: "owner_user_id,client_id" });
     let { error } = await send();
-    if (error && withStructured && isMissingColumn(error)) {
+    if (error && withStructured && isMissingStructuredColumn(error)) {
       withStructured = false;
       throw new Error("The private contacts database update is required before saving these contact fields. Your existing contacts are still available.");
     }
@@ -147,7 +148,7 @@ export function createAccountStore(supabase) {
     async list() {
       const query = () => supabase.from("private_contacts").select(columns()).order("saved_at", { ascending: false });
       let { data, error } = await query();
-      if (error && withStructured && isMissingColumn(error)) {
+      if (error && withStructured && isMissingStructuredColumn(error)) {
         withStructured = false;
         ({ data, error } = await query());
       }
@@ -175,7 +176,7 @@ export function createAccountStore(supabase) {
 // ── Follow-up reminder (.ics) ───────────────────────────────────────────────
 
 function icsText(value) {
-  return String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  return String(value || "").replace(/\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
 }
 function pad(n) { return String(n).padStart(2, "0"); }
 function floating(date) {
