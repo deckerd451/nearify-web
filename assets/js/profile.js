@@ -3,7 +3,7 @@ import { supabase } from "./supabaseClient.js";
 import { APP_STORE_URL, patchAppStoreLinks } from "./config.js";
 import { trackPageView, trackAppCtaClick } from "./analytics.js";
 import { getCurrentUser } from "./appState.js";
-import { mountProfileFollowUp } from "./profileFollowUp.js?v=20261114-context1";
+import { mountProfileFollowUp } from "./profileFollowUp.js?v=20261212-actions1";
 import { logger } from "./logger.js";
 import { fetchProfileCard, renderCardFacts } from "./profileCard.js?v=20261118-card1";
 import { summarizeRelationshipEvents, relationshipEventLabel } from "./relationshipEventHistory.js";
