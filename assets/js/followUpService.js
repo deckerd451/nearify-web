@@ -38,7 +38,7 @@ export function downloadContact(contact) {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export const FOLLOW_UP_COPY={
-  none:'Saving keeps this person in your history. Connect on Nearify to message. Personal contact details are a separate choice.',
+  none:'Send a connection invitation to enable messaging. Personal contact details stay private unless you choose to share them.',
   pending:'Your connection invitation is pending. They can approve it on Nearify web or iPhone.',
   incoming:'They would like to connect on Nearify. Accepting enables messaging; it does not share your personal contact details.',
   accepted:'You can message here or in the Nearify iPhone app. Your personal details stay private unless you choose to share them.',
