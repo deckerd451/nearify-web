@@ -105,8 +105,8 @@ function legacyReachFields(reach) {
   const value = oneLine(reach, LIMITS.reach);
   if (!value) return {};
   if (/^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i.test(value)) return { email: value };
-  if (/^[+()\d][\d\s().-]*$/.test(value) && value.replace(/\\D/g, "").length >= 7) return { phone: value };
-  if (/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\\S*)?$/i.test(value)) return { website: /^https?:\/\//i.test(value) ? value : "https://" + value };
+  if (/^[+()\d][\d\s().-]*$/.test(value) && value.replace(/\D/g, "").length >= 7) return { phone: value };
+  if (/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(value)) return { website: /^https?:\/\//i.test(value) ? value : "https://" + value };
   return {};
 }
 export function fromRow(row) {
