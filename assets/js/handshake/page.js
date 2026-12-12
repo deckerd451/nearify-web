@@ -394,7 +394,7 @@ async function start() {
   $("hsSetupForm").addEventListener("submit", (e) => {
     e.preventDefault();
     act(async () => {
-      await P.setUp(state, { name: $("hsName").value, building: $("hsBuilding").value }, $("hsReach").value);
+      await P.setUp(state, { name: $("hsName").value, building: $("hsBuilding").value, avatar_url: accountProfile?.avatar_url || "", profile_url: accountProfile?.profile_url || "" }, $("hsReach").value);
       count("card_made");
       fillEdit();
       askToKeep();
