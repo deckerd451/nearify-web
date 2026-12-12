@@ -41,7 +41,7 @@
   letter-spacing: .09em;
   text-transform: uppercase;
 }
-#ambientHome h1 {
+#ambientHome h2 {
   margin: 0 0 12px;
   max-width: 24ch;
   font-size: clamp(26px, 4vw, 38px);
