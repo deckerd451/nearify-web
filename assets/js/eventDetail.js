@@ -634,7 +634,11 @@ async function hydrateIntent() {
     const localIntent = localStorage.getItem(intentStorageKey());
     selectedIntent = INTENT_OPTIONS.includes(localIntent) ? localIntent : null;
     updateIntentUI();
-    if (selectedIntent) showEventGoalSummary(selectedIntent, { saved: true });
+    if (selectedIntent) {
+      showEventGoalSummary(selectedIntent, { saved: true });
+      const continueBtn = document.getElementById("eventContinueWithoutSignInBtn");
+      if (continueBtn) continueBtn.textContent = "Review your saved goal";
+    }
     return;
   }
 
