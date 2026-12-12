@@ -1061,7 +1061,7 @@ function renderAttendingWidget(attending) {
 
   widget.replaceChildren();
   const heading = document.getElementById("attendingHeading");
-  if (heading) heading.textContent = active.length ? "Your Next Event" : "Your Event History";
+  if (heading) heading.textContent = active.length > 1 ? "Your Upcoming Events" : active.length === 1 ? "Your Next Event" : "Your Event History";
 
   if (active.length) {
     const list = document.createElement("ul");
