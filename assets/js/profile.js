@@ -8,7 +8,7 @@ import { logger } from "./logger.js";
 import { fetchProfileCard, renderCardFacts } from "./profileCard.js?v=20261118-card1";
 import { summarizeRelationshipEvents, relationshipEventLabel } from "./relationshipEventHistory.js";
 import { INTENT_LABELS, buildRelationshipNarrative } from "./profileNarrative.js";
-import { buildVCard, vCardFileName } from "./reach.js?v=20261212-contactcard2";
+import { downloadVCard } from "./reach.js?v=20261212-contactcard3";
 
 function getInitials(name) {
   if (!name) return "?";
@@ -201,18 +201,18 @@ function renderAddToContacts(profile, profileId, card, context = {}) {
   button.type = "button";
   button.id = "profileAddToContacts";
   button.className = "btn primary";
-  button.textContent = "Add to Contacts";
+  button.textContent = "Download contact card";
+  const feedback = document.createElement("p");
+  feedback.className = "profile-contact-feedback";
+  feedback.setAttribute("role", "status");
+  feedback.setAttribute("aria-live", "polite");
+  feedback.hidden = true;
   button.addEventListener("click", () => {
-    const blob = new Blob([buildVCard(contact)], { type: "text/vcard;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = vCardFileName(contact);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadVCard(contact);
+    feedback.textContent = "Contact card ready. Open the downloaded file to add this person to Contacts. If they're already saved, choose Add to Existing Contact.";
+    feedback.hidden = false;
   });
+  actions.insertBefore(feedback, actions.firstChild);
   actions.insertBefore(button, actions.firstChild);
 }
 
