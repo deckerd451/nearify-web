@@ -463,6 +463,7 @@ async function start() {
   if (state.me) { newInvite(); fillEdit(); await saveState(state); }
   render();
   if (state.me && new URLSearchParams(location.search).get("show") === "qr") {
+    document.body.classList.add("hs-qr-only");
     setCardSide("qr", false);
     history.replaceState(null, "", location.pathname + location.hash);
   }
