@@ -6,7 +6,7 @@
 import * as P from "./protocol.js?v=20261212-public-card1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
-import { buildVCard, reachActions, vCardFileName } from "../reach.js?v=20261212-contactcard2";
+import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
 import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261212-public-card1";
 import { loadState, saveState, deleteEverything, askToKeep } from "./store.js";
 
@@ -124,10 +124,10 @@ function contactActions(contact) {
     if (action.external) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
     quick.append(link);
   }
-  quick.append(el("button", { type: "button", class: "hs-btn", text: "Add to Contacts", on: { click: () => {
-    download(buildVCard(contact), "text/vcard;charset=utf-8", vCardFileName(contact));
+  quick.append(el("button", { type: "button", class: "hs-btn", text: "Download contact card", on: { click: () => {
+    downloadVCard(contact);
     count("contact_saved");
-    say(`Contact card for ${contact.name} downloaded. Open it to add them to your contacts.`);
+    say(`Contact card ready. Open the downloaded file to add ${contact.name} to Contacts. If they're already saved, choose Add to Existing Contact.`);
   } } }));
   return quick;
 }
