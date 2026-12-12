@@ -22,13 +22,15 @@
     .private-add-form label { display: block; margin: 12px 0 6px; color: #e5e7f2; font-size: 14px; }
     .private-add-form input,.private-add-form textarea { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; background: #101525; color: #f7f7ff; font: inherit; }
     .private-add-form textarea { min-height: 88px; resize: vertical; }
-    .private-add-form .btn { margin-top: 14px; }
+    .private-add-form .btn { margin: 14px 8px 0 0; }
     .private-form-status { margin: 10px 0 0; color: #c0c4dc; font-size: 13px; }
     .private-contact { display: block; padding: 18px; border: 1px solid rgba(197,184,255,.18); border-radius: 12px; background: #171c2e; }
     .private-contact-name { margin: 0 0 6px; color: #f7f7ff; font-size: 17px; }
     .private-contact-met,.private-contact-note { margin: 6px 0; color: #c0c4dc; line-height: 1.5; overflow-wrap: anywhere; }
     .private-contact-reach { display: inline-block; margin: 8px 0; color: #d0c5ff; overflow-wrap: anywhere; }
     .private-contact-status { color: #c0c4dc; font-size: 13px; }
+    .private-contact-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .private-contact-actions .btn { margin: 0; }
     .private-state { margin: 28px 0; color: #c0c4dc; line-height: 1.55; }
     .private-state[hidden] { display: none; }
     .private-contact .btn { margin-top: 8px; }
@@ -55,7 +57,7 @@
         <span class="private-contacts-add">Saved privately</span>
       </div>
       <form id="privateContactForm" class="private-add-form" hidden>
-        <h3>Add a private contact</h3>
+        <h3 id="privateContactFormHeading">Add a private contact</h3>
         <label for="privateContactName">Name</label>
         <input id="privateContactName" name="name" type="text" maxlength="80" autocomplete="name" required />
         <label for="privateContactWhere">Where you met (optional)</label>
@@ -65,6 +67,7 @@
         <label for="privateContactNote">Private note (optional)</label>
         <textarea id="privateContactNote" name="note" maxlength="500" placeholder="What would you like to remember?"></textarea>
         <button id="privateContactSubmit" class="btn primary" type="submit">Save contact</button>
+        <button id="privateContactCancel" class="btn" type="button" hidden>Cancel</button>
         <p id="privateContactFormStatus" class="private-form-status" role="status" aria-live="polite" hidden></p>
       </form>
       <p id="privateContactsLoadingState" class="private-state" role="status" aria-live="polite">Loading your private contacts…</p>
@@ -82,6 +85,6 @@
     <p>© 2026 Nearify</p>
   </footer>
   <script type="module" src="../../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
-  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-privatecontacts2"></script>
+  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-privatecontacts3"></script>
 </body>
 </html>
