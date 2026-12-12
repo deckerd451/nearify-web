@@ -58,6 +58,5 @@
   #ambientHome .home-value-actions > .btn { width: 100%; box-sizing: border-box; }
   #homeNearifyCard { max-width: none; margin-bottom: 20px; }
   #homeNearifyCard .home-nearify-card-paper { padding: 20px; }
-  .home-nearify-card-actions .btn { min-width: min(100%, 180px); }
   .cc-landing-hero .home-value-eyebrow { font-size: 11px; }
 }
