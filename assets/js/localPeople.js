@@ -179,7 +179,7 @@ export function createAccountStore(supabase) {
 // ── Follow-up reminder (.ics) ───────────────────────────────────────────────
 
 function icsText(value) {
-  return String(value || "").replace(/\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  return String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
 }
 function pad(n) { return String(n).padStart(2, "0"); }
 function floating(date) {
