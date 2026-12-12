@@ -22,7 +22,10 @@ const submitButton = document.getElementById("privateContactSubmit");
 const cancelButton = document.getElementById("privateContactCancel");
 const formStatus = document.getElementById("privateContactFormStatus");
 let accountStore = null;
-let editingPerson = null;\nconst exchangeStatus = document.getElementById("privateContactsExchangeStatus");\nconst importFile = document.getElementById("privateContactsImportFile");\nconst normalized = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+let editingPerson = null;
+const exchangeStatus = document.getElementById("privateContactsExchangeStatus");
+const importFile = document.getElementById("privateContactsImportFile");
+const normalized = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function setFormMode(person = null) {
   editingPerson = person;
