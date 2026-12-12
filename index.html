@@ -135,8 +135,7 @@
         <div id="ambientHome" hidden aria-label="Your next step"></div>
         <section id="eventBriefHome" class="nf-brief-home" aria-label="Before your next event" hidden></section>
         <section id="homeNearifyCard" class="home-nearify-card" aria-label="Your Nearify card" hidden></section>
-        <details><summary>Your events</summary>
-        <!-- ─── EVENTS YOU'RE ATTENDING (top) ──────────────────────────── -->
+        <!-- Your next event is a primary part of Home, not hidden in a disclosure. -->
         <section id="attendingSection" class="cc-dashboard-section cc-dashboard-primary" aria-labelledby="attendingHeading" hidden>
           <div class="cc-dashboard-header">
             <div>
@@ -147,7 +146,8 @@
           <div id="attendingWidget" class="cc-network-widget cc-attending-widget"></div>
         </section>
 
-        <!-- ─── RECOMMENDED FOR YOU (after) ────────────────────────────── -->
+        <details><summary>More events</summary>
+        <!-- ─── RECOMMENDED FOR YOU ─────────────────────────────────────── -->
         <section id="recommendedSection" class="cc-dashboard-section" aria-labelledby="recommendedHeading" hidden>
           <div class="cc-dashboard-header">
             <div>
