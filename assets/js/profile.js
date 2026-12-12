@@ -291,6 +291,15 @@ async function init() {
   const fromPeopleList = params.get("from") === "people";
   const fromPeopleJourney = fromConnections || fromPeopleList;
 
+  // On People profiles, explain the relationship before presenting follow-up actions.
+  if (fromPeopleJourney) {
+    const history = document.getElementById("profileHistory");
+    const followUp = document.getElementById("profileFollowUp");
+    if (history && followUp && followUp.parentNode === history.parentNode) {
+      followUp.parentNode.insertBefore(history, followUp);
+    }
+  }
+
   trackPageView({ profileId: profileId ?? undefined, eventId: eventId ?? undefined });
 
   if (!profileId) {
