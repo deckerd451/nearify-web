@@ -1,4 +1,4 @@
-import {mountAmbientHome} from './ambientHome.js?v=20261123-simple4';
+import {mountAmbientHome} from './ambientHome.js?v=20261212-connections1';
 import {mountHomeNearifyCard} from './homeNearifyCard.js?v=20261211-homecard';
 /**
  * dashboard.js — Event Control Center
