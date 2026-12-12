@@ -163,7 +163,10 @@
 .hs-settings > .hs-more > summary { font-weight: 500; }
 
 
-/* QR presentation: show only the scannable code, not the people list. */
+/* QR presentation: a clean, full-focus view for someone scanning in person. */
+.hs-qr-only .skip-link,
+.hs-qr-only .nav-container,
+.hs-qr-only .footer,
 .hs-qr-only .hs-head,
 .hs-qr-only #hsSetupForm,
 .hs-qr-only .hs-status,
@@ -175,6 +178,12 @@
 .hs-qr-only #hsAccount,
 .hs-qr-only .hs-settings { display: none !important; }
 .hs-qr-only .hs-page { max-width: 420px; padding-top: 24px; }
-.hs-qr-only .hs-flip { margin-bottom: 0; }
+.hs-qr-only .hs-page { min-height: 100svh; display: grid; align-content: center; padding-top: 20px; padding-bottom: 20px; }
+.hs-qr-only .hs-flip { margin-bottom: 0; perspective: none; }
+.hs-qr-only .hs-flip-inner { transform: none !important; transition: none; }
+.hs-qr-only .hs-card-front { display: none !important; }
+.hs-qr-only .hs-card-back { transform: none; }
 .hs-qr-only .hs-card-back { min-height: 340px; justify-content: center; }
-.hs-qr-only .hs-qr { width: min(236px, 70vw); height: min(236px, 70vw); }
+.hs-qr-only .hs-qr-name { margin: 10px 0 0; font-family: var(--nf-display); font-size: 24px; font-weight: 800; color: var(--nf-ink); overflow-wrap: anywhere; }
+.hs-qr-only .hs-qr { width: min(280px, 76vw); height: min(280px, 76vw); margin-top: 18px; }
+.hs-qr-only .hs-card-back .hs-note { margin-top: 14px; }
