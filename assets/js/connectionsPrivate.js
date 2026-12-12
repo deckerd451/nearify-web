@@ -1,5 +1,5 @@
 /**
- * connectionsPrivate.js — render the signed-in person's private contacts.
+ * connectionsPrivate.js — render and manage the signed-in person's private contacts.
  * These are separate from event saves and direct connections; owner-only.
  */
 import { supabase, getSessionCached } from "./supabaseClient.js";
@@ -17,9 +17,28 @@ const section = document.getElementById("privateContactsSection");
 const list = document.getElementById("privateContactsList");
 const states = ["privateContactsLoadingState", "privateContactsAuthState", "privateContactsEmptyState", "privateContactsErrorState"];
 const form = document.getElementById("privateContactForm");
+const formHeading = document.getElementById("privateContactFormHeading");
 const submitButton = document.getElementById("privateContactSubmit");
+const cancelButton = document.getElementById("privateContactCancel");
 const formStatus = document.getElementById("privateContactFormStatus");
 let accountStore = null;
+let editingPerson = null;
+
+function setFormMode(person = null) {
+  editingPerson = person;
+  if (formHeading) formHeading.textContent = person ? "Edit private contact" : "Add a private contact";
+  if (submitButton) submitButton.textContent = person ? "Save changes" : "Save contact";
+  if (cancelButton) cancelButton.hidden = !person;
+}
+
+function resetForm(message = "") {
+  form?.reset();
+  setFormMode(null);
+  if (formStatus) {
+    formStatus.textContent = message;
+    formStatus.hidden = !message;
+  }
+}
 
 function showState(active) {
   states.forEach((id) => {
@@ -29,6 +48,42 @@ function showState(active) {
   if (list) list.hidden = active !== null;
   if (section) section.hidden = false;
   if (form) form.hidden = active === "privateContactsLoadingState" || active === "privateContactsAuthState" || active === "privateContactsErrorState";
+}
+
+function beginEdit(person) {
+  if (!form || !accountStore) return;
+  setFormMode(person);
+  form.elements.name.value = person.name || "";
+  form.elements.where.value = person.where || "";
+  form.elements.reach.value = person.reach || "";
+  form.elements.note.value = person.note || "";
+  if (formStatus) formStatus.hidden = true;
+  form.hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  form.elements.name.focus({ preventScroll: true });
+}
+
+async function removeContact(person, button) {
+  if (!accountStore || !window.confirm(`Remove ${person.name} from your private contacts?`)) return;
+  button.disabled = true;
+  button.textContent = "Removing…";
+  try {
+    await accountStore.remove(person.id);
+    if (editingPerson?.id === person.id) resetForm("Contact removed.");
+    else if (formStatus) {
+      formStatus.textContent = "Contact removed.";
+      formStatus.hidden = false;
+    }
+    await showPrivateContacts();
+  } catch (error) {
+    console.warn("[Private contacts] Could not remove contact:", error?.message || error);
+    button.disabled = false;
+    button.textContent = "Remove";
+    if (formStatus) {
+      formStatus.textContent = "Couldn’t remove this contact. Please try again.";
+      formStatus.hidden = false;
+    }
+  }
 }
 
 async function showPrivateContacts() {
@@ -64,6 +119,14 @@ async function showPrivateContacts() {
       } else if (person.reach) {
         li.append(el("p", "private-contact-met", person.reach));
       }
+      const actions = el("div", "private-contact-actions");
+      const editButton = el("button", "btn", "Edit");
+      editButton.type = "button";
+      editButton.addEventListener("click", () => beginEdit(person));
+      const removeButton = el("button", "btn", "Remove");
+      removeButton.type = "button";
+      removeButton.addEventListener("click", () => removeContact(person, removeButton));
+      actions.append(editButton, removeButton);
       const contactButton = el("button", "btn primary", "Download contact card");
       contactButton.type = "button";
       const feedback = el("p", "private-contact-status", "");
@@ -75,7 +138,8 @@ async function showPrivateContacts() {
         feedback.textContent = "Contact card ready. Open the downloaded file to add this person to Contacts. If they're already saved, choose Add to Existing Contact.";
         feedback.hidden = false;
       });
-      li.append(contactButton, feedback);
+      actions.append(contactButton);
+      li.append(actions, feedback);
       return li;
     }));
     showState(null);
@@ -89,26 +153,32 @@ form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!accountStore || !form) return;
   const values = new FormData(form);
-  const person = makePerson({ name: values.get("name"), where: values.get("where"), reach: values.get("reach"), note: values.get("note") });
-  if (!person) { form.elements.name.focus(); return; }
+  const validated = makePerson({ name: values.get("name"), where: values.get("where"), reach: values.get("reach"), note: values.get("note") });
+  if (!validated) { form.elements.name.focus(); return; }
+  const person = editingPerson
+    ? { ...validated, id: editingPerson.id, savedAt: editingPerson.savedAt }
+    : validated;
   submitButton.disabled = true;
-  submitButton.textContent = "Saving…";
-  formStatus.hidden = true;
+  submitButton.textContent = editingPerson ? "Saving…" : "Saving…";
+  if (cancelButton) cancelButton.disabled = true;
+  if (formStatus) formStatus.hidden = true;
   try {
     await accountStore.add(person);
-    form.reset();
-    formStatus.textContent = "Contact saved privately.";
-    formStatus.hidden = false;
+    resetForm(editingPerson ? "Changes saved privately." : "Contact saved privately.");
     await showPrivateContacts();
   } catch (error) {
     console.warn("[Private contacts] Could not save contact:", error?.message || error);
-    formStatus.textContent = "Couldn’t save this contact. Please try again.";
-    formStatus.hidden = false;
+    if (formStatus) {
+      formStatus.textContent = "Couldn’t save this contact. Please try again.";
+      formStatus.hidden = false;
+    }
   } finally {
     submitButton.disabled = false;
-    submitButton.textContent = "Save contact";
+    if (cancelButton) cancelButton.disabled = false;
+    submitButton.textContent = editingPerson ? "Save changes" : "Save contact";
   }
 });
 
+cancelButton?.addEventListener("click", () => resetForm());
 document.getElementById("privateContactsRetry")?.addEventListener("click", showPrivateContacts);
 showPrivateContacts();
