@@ -5,21 +5,20 @@ import { fetchIsAdmin, resetAdminCache } from "./adminAccess.js";
 // Hamburger / nav-drawer toggle (wired here since this module loads on every page)
 // ---------------------------------------------------------------------------
 
-// Your people (Handshakes) works without signing in, so it's in the menu for everyone.
-function addHandshakesLink() {
-  const here = window.location.pathname.startsWith("/handshake");
+// Keep one People destination in the primary navigation for everyone.
+function addPeopleLink() {
   for (const menu of document.querySelectorAll(".nav-links, #navDrawer")) {
-    if (menu.querySelector('a[href="/handshake/"]')) continue;
+    if (menu.querySelector('a[href="/people/"]')) continue;
     const link = document.createElement("a");
-    link.href = "/handshake/";
-    link.textContent = "Your people";
-    if (here) link.setAttribute("aria-current", "page");
+    link.href = "/people/";
+    link.textContent = "People";
+    if (window.location.pathname.startsWith("/people")) link.setAttribute("aria-current", "page");
     menu.appendChild(link);
   }
 }
 
 function initHamburger() {
-  addHandshakesLink();
+  addPeopleLink();
   const hamburger = document.getElementById("navHamburger");
   const drawer    = document.getElementById("navDrawer");
   if (!hamburger || !drawer) return;
@@ -109,12 +108,12 @@ function buildPill(profile, email) {
   emailEl.textContent = email || "";
   dropdown.appendChild(emailEl);
 
-  const connectionsLink = document.createElement("a");
-  connectionsLink.href = "/connections/";
-  connectionsLink.textContent = "Event connections";
-  connectionsLink.className = "nav-dropdown-delete";
-  connectionsLink.setAttribute("role", "menuitem");
-  dropdown.appendChild(connectionsLink);
+  const peopleLink = document.createElement("a");
+  peopleLink.href = "/people/";
+  peopleLink.textContent = "People";
+  peopleLink.className = "nav-dropdown-delete";
+  peopleLink.setAttribute("role", "menuitem");
+  dropdown.appendChild(peopleLink);
 
   const cardLink = document.createElement("a");
   cardLink.href = "/card/";
@@ -237,12 +236,6 @@ function injectSignedIn(profile, email, user) {
   if (drawer) {
     const drawerHome = buildHomeLink();
     drawer.insertBefore(drawerHome, drawer.firstChild);
-
-    const drawerNetwork = document.createElement("a");
-    drawerNetwork.href = "/connections/";
-    drawerNetwork.textContent = "Event connections";
-    drawerNetwork.className = "nav-auth-link";
-    drawer.appendChild(drawerNetwork);
 
     const drawerCard = document.createElement("a");
     drawerCard.href = "/card/";
