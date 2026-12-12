@@ -249,6 +249,12 @@
       <p class="connections-save-hint">These are people from events, kept with your account. People you meet in person are in <a href="/handshake/">Your people</a>.</p>
     </div>
 
+    <!-- Load error -->
+    <div id="connectionsErrorState" style="display:none;" role="alert">
+      <p>We couldn’t load your Event connections. Check your connection and try again.</p>
+      <button id="connectionsRetryBtn" class="btn primary" type="button">Try again</button>
+    </div>
+
     <!-- Empty state -->
     <div id="connectionsEmptyState" style="display:none;">
       <p>No event connections yet. To connect with someone you meet, use Your people.</p>
@@ -283,7 +289,7 @@
   </footer>
 
   <script type="module" src="../assets/js/navAuth.js?v=20261123-simple4"></script>
-  <script type="module" src="../assets/js/connections.js?v=20261212-find1"></script>
+  <script type="module" src="../assets/js/connections.js?v=20261212-retry1"></script>
   <script type="module" src="../assets/js/connectionsPrivate.js?v=20261212-contactflow1"></script>
 </body>
 </html>

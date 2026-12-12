@@ -267,78 +267,92 @@ async function loadConnections() {
   const loadingEl = document.getElementById("connectionsLoadingState");
   const authEl    = document.getElementById("connectionsAuthState");
   const emptyEl   = document.getElementById("connectionsEmptyState");
+  const errorEl   = document.getElementById("connectionsErrorState");
   const listEl    = document.getElementById("connectionsList");
 
   function showOnly(el) {
-    [loadingEl, authEl, emptyEl, listEl].forEach((e) => {
+    [loadingEl, authEl, emptyEl, errorEl, listEl].forEach((e) => {
       if (e) e.style.display = e === el ? "" : "none";
     });
   }
 
-  const { data: { session } } = await getSessionCached();
-  if (!session) {
-    showOnly(authEl);
-    return;
-  }
-
-  // Resolve the Nearify profile ID for this auth user. The two IDs are not
-  // interchangeable, so keep both as defensive exclusions.
-  const { data: ownProfile, error: ownProfileError } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("user_id", session.user.id)
-    .maybeSingle();
-  if (ownProfileError) {
-    logger.warn("[Connections] Could not resolve own profile for self-filter:", ownProfileError.message);
-  }
-  const ownProfileIds = new Set([session.user.id, ownProfile?.id].filter(Boolean));
-
-  const [regular, recovered, saved] = await Promise.all([
-    supabase.rpc("get_my_connections", { p_status: "all" }),
-    supabase.rpc("get_my_claimed_guest_connections"),
-    supabase.rpc("get_saved_people"),
-  ]);
-  const { data, error } = regular;
-
-  if (error || recovered.error) {
-    logger.warn("[Connections] RPC error:", error?.message || recovered.error?.message);
-    showOnly(emptyEl);
-    return;
-  }
-
-  const connections = excludeOwnProfile(Array.isArray(data) ? data : [], ownProfileIds);
-  const savedRows = excludeOwnProfile(Array.isArray(saved.data) ? saved.data : [], ownProfileIds);
-  const approvals=new Map(savedRows.map(person=>[person.profile_id,person.messaging_approved]));
-  connections.forEach(person=>person.messaging_approved=!!approvals.get(person.profile_id));
-  const known = new Set(connections.map(person=>person.profile_id));
-  for(const person of savedRows){
-    if(!known.has(person.profile_id)){connections.push({...person,relationship_label:'proposed_by_me'});known.add(person.profile_id);}
-  }
-
-  const recoveredGuests = excludeOwnProfile(
-    Array.isArray(recovered.data) ? recovered.data : [],
-    ownProfileIds
-  );
-  const regularProfileIds = new Set(connections.map(conn => conn.profile_id));
-  const seenTargets = new Set();
-  const distinctGuests = recoveredGuests.filter(conn => {
-    if (conn.target_profile_id) {
-      if (regularProfileIds.has(conn.target_profile_id) || seenTargets.has(conn.target_profile_id)) return false;
-      seenTargets.add(conn.target_profile_id);
+  try {
+    showOnly(loadingEl);
+    const { data: { session } } = await getSessionCached();
+    if (!session) {
+      showOnly(authEl);
+      return;
     }
-    return true;
-  });
 
-  if (connections.length === 0 && distinctGuests.length === 0) {
-    showOnly(emptyEl);
-    return;
+    // Resolve the Nearify profile ID for this auth user. The two IDs are not
+    // interchangeable, so keep both as defensive exclusions.
+    const { data: ownProfile, error: ownProfileError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
+    if (ownProfileError) {
+      logger.warn("[Connections] Could not resolve own profile for self-filter:", ownProfileError.message);
+    }
+    const ownProfileIds = new Set([session.user.id, ownProfile?.id].filter(Boolean));
+
+    const [regular, recovered, saved] = await Promise.all([
+      supabase.rpc("get_my_connections", { p_status: "all" }),
+      supabase.rpc("get_my_claimed_guest_connections"),
+      supabase.rpc("get_saved_people"),
+    ]);
+    const { data, error } = regular;
+
+    if (error || recovered.error || saved.error) {
+      logger.warn("[Connections] RPC error:", error?.message || recovered.error?.message || saved.error?.message);
+      showOnly(errorEl || emptyEl);
+      return;
+    }
+
+    const connections = excludeOwnProfile(Array.isArray(data) ? data : [], ownProfileIds);
+    const savedRows = excludeOwnProfile(Array.isArray(saved.data) ? saved.data : [], ownProfileIds);
+    const approvals = new Map(savedRows.map(person => [person.profile_id, person.messaging_approved]));
+    connections.forEach(person => person.messaging_approved = !!approvals.get(person.profile_id));
+    const known = new Set(connections.map(person => person.profile_id));
+    for (const person of savedRows) {
+      if (!known.has(person.profile_id)) {
+        connections.push({ ...person, relationship_label: "proposed_by_me" });
+        known.add(person.profile_id);
+      }
+    }
+
+    const recoveredGuests = excludeOwnProfile(
+      Array.isArray(recovered.data) ? recovered.data : [],
+      ownProfileIds
+    );
+    const regularProfileIds = new Set(connections.map(conn => conn.profile_id));
+    const seenTargets = new Set();
+    const distinctGuests = recoveredGuests.filter(conn => {
+      if (conn.target_profile_id) {
+        if (regularProfileIds.has(conn.target_profile_id) || seenTargets.has(conn.target_profile_id)) return false;
+        seenTargets.add(conn.target_profile_id);
+      }
+      return true;
+    });
+
+    if (connections.length === 0 && distinctGuests.length === 0) {
+      showOnly(emptyEl);
+      return;
+    }
+
+    listEl.innerHTML = "";
+    connections.forEach(conn => listEl.appendChild(renderConnection(conn)));
+    distinctGuests.forEach(conn => listEl.appendChild(renderRecoveredGuest(conn)));
+    showOnly(listEl);
+  } catch (err) {
+    logger.warn("[Connections] Could not load Event connections:", err?.message || err);
+    showOnly(errorEl || emptyEl);
   }
-
-  listEl.innerHTML = "";
-  connections.forEach((conn) => listEl.appendChild(renderConnection(conn)));
-  distinctGuests.forEach((conn) => listEl.appendChild(renderRecoveredGuest(conn)));
-  showOnly(listEl);
 }
+
+document.getElementById("connectionsRetryBtn")?.addEventListener("click", () => {
+  loadConnections();
+});
 
 mountPostEventReview();
 loadConnections();
