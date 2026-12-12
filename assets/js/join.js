@@ -2000,7 +2000,7 @@ function showGuestJoinedState(ghost) {
         logger.error("[GuestClaim] OAuth start failed", error);
         localStorage.removeItem("nearify_pending_ghost_claim");
         claimBtn.disabled = false;
-        updateClaimButtonCount(0);
+        claimBtn.textContent = "Save connections to my Nearify account";
         const statusEl2 = document.getElementById("guestClaimStatus");
         if (statusEl2) statusEl2.textContent = "Sign-in failed. Please try again.";
       }
