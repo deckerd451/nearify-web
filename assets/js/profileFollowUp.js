@@ -45,7 +45,7 @@ export function mountProfileFollowUp(profileId,userId) {
     }
     const actions=el('div',null,'followup-actions');
     if(state.can_message) actions.append(button(state.conversation_id?'Message':'Say hello',()=>action('web_open_conversation',{p_other:profileId}),true));
-    if(state.status==='none') actions.append(button('Connect on Nearify',()=>action('web_contact_action',{p_other:profileId,p_action:'request'}),true));
+    if(state.status==='none') actions.append(button('Invite to connect',()=>action('web_contact_action',{p_other:profileId,p_action:'request'}),true));
     if(state.status==='incoming'){
       actions.append(button('Accept connection',()=>action('web_contact_action',{p_other:profileId,p_action:'approve'}),true));
       actions.append(button('Ignore',()=>action('web_contact_action',{p_other:profileId,p_action:'ignore'})));
