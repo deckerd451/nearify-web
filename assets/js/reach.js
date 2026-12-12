@@ -191,7 +191,7 @@ function unvText(value) {
 export function parseVCards(input) {
   const text = String(input || "").replace(/^\uFEFF/, "");
   const unfolded = text.replace(/\r?\n[ \t]/g, "");
-  const cards = unfolded.split(/(?=BEGIN:VCARD\\s*\r?\n)/i).filter((part) => /BEGIN:VCARD/i.test(part) && /END:VCARD/i.test(part));
+  const cards = unfolded.split(/(?=BEGIN:VCARD\s*\r?\n)/i).filter((part) => /BEGIN:VCARD/i.test(part) && /END:VCARD/i.test(part));
   return cards.map((card) => {
     const fields = {};
     for (const line of card.split(/\r?\n/)) {
@@ -210,7 +210,7 @@ export function parseVCards(input) {
     const email = fields.EMAIL?.[0]?.value || "";
     const organization = unvText(first("ORG").split(";")[0]);
     const rawUrl = first("URL");
-    const website = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : "";
+    const website = /^https?:\/\//i.test(rawUrl) ? rawUrl : "";
     return {
       name,
       phone: unvText(tel),
