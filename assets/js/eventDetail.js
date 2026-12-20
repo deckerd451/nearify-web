@@ -1,4 +1,4 @@
-import { renderClubhouseReturn } from './clubhouseEvent.js?v=20261221-event1';
+import { renderClubhouseReturn } from './clubhouseEvent.js?v=20261221-event2';
 import {showEventGoalSummary,toggleEventGoalPicker} from './eventGoalSummary.js?v=20261114-compact1';
 import {withCleanDescription} from './eventText.js?v=20261116-1';
 import {focusEventPreparation} from './eventPreparationEntry.js?v=20261114-prepare1';
@@ -1555,6 +1555,7 @@ async function populatePage(event) {
   document.body.classList.toggle("event-guest", !currentUser && !isPast);
   renderMetaGrid(event, isPast);
   renderSummaryPreview(event);
+  renderClubhouseReturn(event);
   setCurrentEventId(event.id);
 
   // Share button — rendered into the momentum area for both past and upcoming
@@ -1623,7 +1624,6 @@ async function populatePage(event) {
   const heroCopy = document.getElementById("eventHeroCopy");
   if (skeleton) skeleton.style.display = "none";
   if (heroCopy) heroCopy.style.display = "";
-  renderClubhouseReturn(event);
 }
 
 async function maybeShowOrganizerSection(event) {
