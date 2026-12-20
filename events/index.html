@@ -39,6 +39,11 @@
 
   <link rel="stylesheet" href="../assets/css/styles.css?v=20261101-events-mobile1" />
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
+  <style>
+    .event-how-disclosure { max-width: 760px; margin: 24px auto 0; }
+    .event-how-disclosure > summary { cursor: pointer; padding: 12px 0; color: var(--color-text-muted, #8fa0b8); font-size: 14px; font-weight: 600; }
+    .event-how-disclosure[open] > summary { margin-bottom: 12px; }
+  </style>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -103,7 +108,8 @@
       <p id="pastEventsEmpty" class="past-events-empty" hidden>No past events</p>
     </section>
 
-    <!-- How to attend -->
+    <details class="event-how-disclosure">
+      <summary>How Nearify works</summary>
     <div class="event-how-strip" aria-label="How to attend a Nearify event">
       <div class="event-how-step">
         <div class="event-how-num">1</div>
@@ -138,6 +144,7 @@
         Try Nearify on iPhone
       </a>
     </div>
+    </details>
 
   </main>
 
