@@ -32,33 +32,38 @@
     <nav class="nav-drawer" id="navDrawer" aria-label="Site navigation"><a href="/events/">Events</a><a href="/people/" aria-current="page">People</a></nav>
   </div>
   <main id="main-content" class="people-page">
-    <h1>People</h1>
-    <p class="people-intro">Find people you saved at events, connected with, or added privately.</p>
-    <section class="people-group people-card-group" aria-labelledby="peopleCardTitle">
-      <h2 id="peopleCardTitle">Your Nearify card</h2>
-      <p>Show your QR when you meet someone, or update the details on your card.</p>
-      <div class="people-card-actions">
-        <a href="/handshake/?show=qr" class="people-card-primary">Show my QR</a>
-        <a href="/handshake/" class="people-card-secondary">Edit card</a>
+    <h1>Your people</h1>
+    <p class="people-intro">The people you met and chose to remember.</p>
+
+    <a class="people-group" href="/connections/">
+      <h2>People you've met</h2>
+      <p>Revisit the people you saved and the context of where you met.</p>
+      <span>View your people →</span>
+    </a>
+
+    <details class="people-more" style="margin-top:18px;">
+      <summary style="cursor:pointer;padding:14px 2px;color:var(--color-text-muted,#8fa0b8);font-weight:600;">More ways to manage your people</summary>
+      <div class="people-groups" style="margin-top:12px;">
+        <section class="people-group people-card-group" aria-labelledby="peopleCardTitle">
+          <h2 id="peopleCardTitle">Your Nearify card</h2>
+          <p>Show your QR or update the details people receive when you connect.</p>
+          <div class="people-card-actions">
+            <a href="/handshake/?show=qr" class="people-card-primary">Show my QR</a>
+            <a href="/handshake/" class="people-card-secondary">Edit card</a>
+          </div>
+        </section>
+        <a class="people-group" href="/people/connections/">
+          <h2>Your connections</h2>
+          <p>People who accepted your connection request.</p>
+          <span>View connections →</span>
+        </a>
+        <a class="people-group" href="/people/private/">
+          <h2>Private contacts</h2>
+          <p>People you added yourself, with notes and details visible only to you.</p>
+          <span>View private contacts →</span>
+        </a>
       </div>
-    </section>
-    <div class="people-groups">
-      <a class="people-group" href="/connections/">
-        <h2>People you have met</h2>
-        <p>People you saved at events. See where you met and revisit their profiles.</p>
-        <span>View people →</span>
-      </a>
-      <a class="people-group" href="/people/connections/">
-        <h2>Your connections</h2>
-        <p>People who accepted your connection request. View profiles and message.</p>
-        <span>View connections →</span>
-      </a>
-      <a class="people-group" href="/people/private/">
-        <h2>Private contacts</h2>
-        <p>People you added yourself. Your notes and contact details are visible only to you.</p>
-        <span>View private contacts →</span>
-      </a>
-    </div>
+    </details>
   </main>
   <footer class="footer">
     <nav class="footer-links"><a href="../events/index.html">Events</a><a href="../vision.html">Vision</a><a href="https://nearify.org/privacy.html">Privacy</a><a href="https://nearify.org/terms.html">Terms</a><a href="https://nearify.org/support.html">Support</a><a href="mailto:hello@nearify.org">Contact</a></nav>
