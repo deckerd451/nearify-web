@@ -1,5 +1,5 @@
 import { createQrDecoder } from './qrScanner.js';
-import { resolveWebQr } from './webQr.js';
+import { resolveWebQr } from './webQr.js?v=20261221-profilecode1';
 
 const video = document.getElementById('scanVideo');
 const start = document.getElementById('scanStartBtn');
@@ -38,7 +38,7 @@ function showResult(value) {
     document.getElementById('scanResultDescription').textContent = 'Continue to connect. You’re only connected if ' + name + ' says yes too.';
   } else {
   const query = new URL(target, window.location.origin).searchParams;
-  const profilePath = new URL(target, window.location.origin).pathname.match(/^\/profile\/([^/]+)\/?$/);
+  const profilePath = new URL(target, window.location.origin).pathname.match(/^\/(profile|p)\/([^/]+)\/?$/);
   const kind = profilePath ? 'Profile' : query.has('guest') ? 'Guest' : query.has('profile') ? 'Personal' : 'Event';
   document.getElementById('scanResultHeading').textContent = kind + ' QR found';
   document.getElementById('scanResultDescription').textContent = kind === 'Event'

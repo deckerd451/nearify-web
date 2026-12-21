@@ -22,7 +22,7 @@ function escapeHtml(str) {
 }
 
 function showState(id) {
-  ["profileSkeleton", "profileContent", "profileNotFound"].forEach((s) => {
+  ["profileSkeleton", "profileContent", "profileNotFound", "profileExpired"].forEach((s) => {
     const el = document.getElementById(s);
     if (el) el.hidden = s !== id;
   });
@@ -293,7 +293,7 @@ async function init() {
   const profilePathMatch = window.location.pathname.match(/^\/profile\/([^/?#]+)\/?$/);
   const rawProfileId = params.get("id") || (profilePathMatch ? decodeURIComponent(profilePathMatch[1]) : null);
   const rawEventId   = params.get("event");
-  const profileId  = rawProfileId && UUID_RE.test(rawProfileId) ? rawProfileId : null;
+  let profileId    = rawProfileId && UUID_RE.test(rawProfileId) ? rawProfileId : null;
   const eventId    = rawEventId   && UUID_RE.test(rawEventId)   ? rawEventId   : null;
   const fromConnections = params.get("from") === "connections";
   const fromPeopleList = params.get("from") === "people";
@@ -306,6 +306,22 @@ async function init() {
     if (history && followUp && followUp.parentNode === history.parentNode) {
       followUp.parentNode.insertBefore(history, followUp);
     }
+  }
+
+  // Short-lived profile QR (/p/<code>/ → ?code=): the code works for 30 minutes
+  // and is turned into the profile id by the server. Expired codes show a message.
+  const rawCode = params.get("code");
+  if (!rawProfileId && rawCode !== null) {
+    if (!/^[0-9a-f]{32}$/.test(rawCode)) {
+      showState("profileExpired");
+      return;
+    }
+    const { data: resolvedId, error: codeError } = await supabase.rpc("resolve_profile_qr_code", { p_code: rawCode });
+    if (codeError || typeof resolvedId !== "string" || !UUID_RE.test(resolvedId)) {
+      showState("profileExpired");
+      return;
+    }
+    profileId = resolvedId;
   }
 
   trackPageView({ profileId: profileId ?? undefined, eventId: eventId ?? undefined });

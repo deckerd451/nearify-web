@@ -10,10 +10,18 @@ export function resolveWebQr(value) {
       if (url.search) return null;
       const p = new URLSearchParams(url.hash.slice(1));
       const keys = [...p.keys()];
-      if (keys.length !== new Set(keys).size || keys.some(k => !['v','k','r','n'].includes(k))) return null;
+      // b (building) and a (photo) are optional card fields; u (profile link) is
+      // only on cards made before profile links moved behind both people's yes.
+      if (keys.length !== new Set(keys).size || keys.some(k => !['v','k','r','n','b','a','u'].includes(k))) return null;
       const k = p.get('k') || '', r = p.get('r') || '', n = (p.get('n') || '').trim();
       if (p.get('v') !== '1' || !/^[A-Za-z0-9_-]{87}$/.test(k) || !/^[A-Za-z0-9_-]{43}$/.test(r) || !n || n.length > 40) return null;
-      return '/handshake/#' + new URLSearchParams({v:'1',k,r,n});
+      const card = new URLSearchParams({v:'1',k,r,n});
+      // The handshake page cleans these again; pass on only https links and short text.
+      const b = (p.get('b') || '').trim();
+      if (b && b.length <= 80) card.set('b', b);
+      const a = p.get('a') || '';
+      if (/^https:\/\//.test(a) && a.length <= 1000) card.set('a', a);
+      return '/handshake/#' + card;
     }
     if (url.hash) return null;
     if (url.protocol === 'beacon:' && url.hostname === 'event' && !url.search) {
@@ -32,6 +40,9 @@ export function resolveWebQr(value) {
       if (profile) clean.set('profile',profile);
       return '/join/?' + clean;
     }
+    // Short-lived profile QR: 32 random hex characters, resolved by the profile page.
+    const profileCode = url.pathname.match(/^\/p\/([0-9a-f]{32})\/?$/);
+    if (profileCode && !url.search) return `/p/${profileCode[1]}/`;
     const profilePath = url.pathname.match(/^\/profile\/([^/?#]+)\/?$/);
     if (profilePath && UUID.test(profilePath[1]) && !url.search) {
       return `/profile/${profilePath[1]}/`;
@@ -52,6 +63,7 @@ export function classifyWebQr(value, currentEventId) {
   const route = resolveWebQr(value);
   if (!route) return {kind:'invalid'};
   if (route.startsWith('/handshake/')) return {kind:'handshake',route};
+  if (route.startsWith('/p/')) return {kind:'profile_code',value:route.slice(3,35),route};
   const url = new URL(route, 'https://nearify.org');
   const profilePath = url.pathname.match(/^\/profile\/([0-9a-f-]{36})\/$/i);
   if (profilePath && UUID.test(profilePath[1])) return {kind:'profile',value:profilePath[1],route};

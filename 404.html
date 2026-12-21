@@ -7,6 +7,13 @@
 
   <script>
     (function () {
+      // Short-lived profile QR: /p/<code>/ → the profile page resolves the code.
+      var code = window.location.pathname.match(/^\/p\/([0-9a-f]{32})\/?$/);
+      if (code) {
+        window.location.replace("/profile.html?code=" + code[1]);
+        return;
+      }
+
       var match = window.location.pathname.match(/^\/profile\/([^/?#]+)\/?$/);
       if (!match) return;
 

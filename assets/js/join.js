@@ -33,7 +33,7 @@ import { pollingCoordinator } from "./pollingCoordinator.js";
 import { createQrDecoder } from "./qrScanner.js";
 import { saveAccountConnection } from "./accountConnection.js?v=20261106-eventhistory1";
 import { guestSaveDiagnostic, guestSaveFailureMessage } from "./guestSaveDiagnostic.js";
-import { classifyWebQr } from "./webQr.js?v=20261106-eventscope1";
+import { classifyWebQr } from "./webQr.js?v=20261221-profilecode1";
 import { trackGuestFunnel } from "./guestFunnel.js";
 import { buildGuestRecap } from "./guestRecap.js?v=20261118-recap1";
 import { fetchProfileCard, renderCardFacts } from "./profileCard.js?v=20261118-card1";
