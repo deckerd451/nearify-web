@@ -151,3 +151,18 @@
 .people-public-qr[hidden] { display: none; }
 .people-public-qr summary { cursor: pointer; color: #d0c7ff; font-weight: 650; }
 .people-public-qr p { margin: 10px 0 12px; font-size: 14px; }
+
+/* One list: private connections and the unlock hint (docs/PRIVATE_CONNECTIONS_DESIGN.md §5) */
+.connection-state-private {
+  background: rgba(197, 184, 255, 0.16);
+  color: #d0c7ff;
+  border: 1px solid rgba(197, 184, 255, 0.35);
+}
+.connections-private-banner {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(197, 184, 255, 0.3);
+  border-radius: 10px;
+  color: #c0c4dc;
+}
+.connections-private-banner a { color: #d0c7ff; font-weight: 650; }
