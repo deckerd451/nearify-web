@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { persistentProfileUrl } from "../assets/js/peopleProfileQr.js";
+import { persistentProfileUrl } from "../assets/js/profileQrUrl.js";
 
 describe("persistent web profile QR", () => {
   it("builds the same canonical profile URL used by iOS", () => {
