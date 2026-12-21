@@ -38,11 +38,14 @@ function showResult(value) {
     document.getElementById('scanResultDescription').textContent = 'Continue to connect. You’re only connected if ' + name + ' says yes too.';
   } else {
   const query = new URL(target, window.location.origin).searchParams;
-  const kind = query.has('guest') ? 'Guest' : query.has('profile') ? 'Personal' : 'Event';
+  const profilePath = new URL(target, window.location.origin).pathname.match(/^\/profile\/([^/]+)\/?$/);
+  const kind = profilePath ? 'Profile' : query.has('guest') ? 'Guest' : query.has('profile') ? 'Personal' : 'Event';
   document.getElementById('scanResultHeading').textContent = kind + ' QR found';
   document.getElementById('scanResultDescription').textContent = kind === 'Event'
     ? 'This QR identifies an event. Continue to join or view it in your browser.'
-    : 'Continue to save this person as a connection. You may need to join the event first.';
+    : kind === 'Profile'
+      ? 'Continue to view this person’s Nearify profile. You decide whether to save or connect.'
+      : 'Continue to save this person as a connection. You may need to join the event first.';
   }
   result.hidden = false;
   document.getElementById('scanShowQr').hidden = true;
