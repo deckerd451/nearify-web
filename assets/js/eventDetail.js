@@ -581,10 +581,8 @@ function wireJoinActions() {
   if (continueBtn) {
     continueBtn.addEventListener("click", (e) => {
       e.preventDefault();
-      if (!currentUser && selectedIntent) {
-        focusEventPreparation(document, "#prepare");
-        return;
-      }
+      // Guests must always be able to continue into the browser join flow.
+      // Their selected goal is already stored under this event's local key.
       if (currentEvent?.id) window.location.href = getWebJoinUrl(currentEvent.id);
     });
   }
