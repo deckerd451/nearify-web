@@ -8,8 +8,13 @@ describe('shared web/iOS QR route contract',()=>{
   const path=resolveWebQr(row.url);
   if(row.kind==='invalid'){expect(path).toBeNull();return;}
   const url=new URL(path,'https://nearify.org');
-  expect(url.searchParams.get('web')).toBe('1');
-  expect(url.searchParams.has('guest')?'guest':url.searchParams.has('profile')?'member':'event').toBe(row.kind);
+  if(row.kind==='profile'){
+   expect(url.pathname).toBe('/profile/22222222-2222-4222-8222-222222222222/');
+   expect(url.search).toBe('');
+  }else{
+   expect(url.searchParams.get('web')).toBe('1');
+   expect(url.searchParams.has('guest')?'guest':url.searchParams.has('profile')?'member':'event').toBe(row.kind);
+  }
  });
 });
 const now=Date.now(), id='person';
