@@ -3,11 +3,11 @@
  * each other. Introductions need both people to say yes.
  * All text is set with textContent; nothing from a card is parsed as HTML.
  */
-import * as P from "./protocol.js?v=20261221-vault1";
+import * as P from "./protocol.js?v=20261221-standard1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
-import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261221-vault1";
+import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261221-standard1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
 import { createVaultSync } from "./vaultSync.js?v=20261221-vault1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
@@ -270,6 +270,8 @@ function personRow(pub, person) {
     } } }));
     if (person.reach) row.append(el("p", { class: "hs-reach", text: person.reach }));
     row.append(contactActions(contactFor(person)));
+    const standard = upgradeBlock(pub, person);
+    if (standard) row.append(standard);
     const others = Object.entries(state.people).filter(([p, o]) => p !== pub && o.status === "connected");
     if (others.length) {
       const select = el("select", { class: "hs-select", "aria-label": `Introduce ${person.card.name} to` },
@@ -353,6 +355,107 @@ function askRow(kicker, text) {
   const row = el("li", { class: "nf-paper hs-person hs-ask" });
   row.append(el("p", { class: "hs-kicker", text: kicker }), el("p", { class: "hs-ask-text", text }));
   return row;
+}
+
+// ── Make Standard (protocol.js, docs/PRIVATE_CONNECTIONS_DESIGN.md §7) ───────
+const confirmNames = new Map(); // pub → their profile name, when it doesn't match their card
+let upgrading = false;
+
+const sameName = (a, b) => String(a || "").trim().toLocaleLowerCase() === String(b || "").trim().toLocaleLowerCase();
+const canUpgrade = () => Boolean(account?.requestConnection && P.PROFILE_ID.test(accountProfile?.id || ""));
+
+function upgradeBlock(pub, person) {
+  const box = el("div", { class: "hs-standard" });
+  const name = person.card.name;
+  const up = person.upgrade;
+  const small = (label, fn, primary) => el("button", { type: "button", class: primary ? "hs-btn hs-btn-primary" : "hs-btn", text: label, on: { click: fn } });
+
+  if (person.standard) {
+    box.append(el("p", { class: "hs-note", text: "Connected on Nearify too. " },
+      el("a", { class: "hs-inline-link", href: `/profile/${encodeURIComponent(person.standard)}/?from=connections`, text: "View their profile" })));
+    return box;
+  }
+  if (up?.state === "asked-you") {
+    box.append(el("p", { class: "hs-note hs-standard-ask", text: `${name} wants to connect your Nearify accounts. Nearify will then know you two are connected, so you both get event context and reconnection reminders. This private connection stays as it is.` }));
+    if (!canUpgrade()) {
+      box.append(el("p", { class: "hs-note" }, el("a", { class: "hs-inline-link", href: "/join/", text: "Sign in" }), " to answer."));
+    } else {
+      box.append(el("div", { class: "hs-actions" },
+        small("Connect accounts", () => act(async () => {
+          const profile = await account.publicProfile(up.profile);
+          if (!profile) throw new Error("That Nearify profile can't be found. Nothing was changed.");
+          const shown = profile.name ? `${profile.name}'s Nearify profile` : "this Nearify profile";
+          if (!confirm(`Connect your Nearify account with ${shown}? Nearify will know you two are connected.`)) return;
+          await account.requestConnection(profile.id);
+          await P.answerUpgrade(state, mailbox, pub, accountProfile.id);
+          say(`Sent. You'll be connected on Nearify when ${name}'s side finishes.`);
+        }), true),
+        small("Not now", () => act(async () => P.dropUpgrade(state, pub), "Okay. Nothing was sent."))));
+    }
+    return box;
+  }
+  if (up?.state === "asked") {
+    box.append(el("p", { class: "hs-note", text: `You asked ${name} to connect your Nearify accounts.` }),
+      el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-link", text: "Cancel", on: { click: () => act(async () => P.dropUpgrade(state, pub), "Cancelled.") } })));
+    return box;
+  }
+  if (up?.state === "waiting") {
+    box.append(el("p", { class: "hs-note", text: `Waiting for ${name}'s side to finish connecting your Nearify accounts.` }));
+    return box;
+  }
+  if (up?.state === "accept-needed") {
+    const theirName = confirmNames.get(pub);
+    if (theirName !== undefined && canUpgrade()) {
+      box.append(el("p", { class: "hs-note", text: `${name} said yes. Their Nearify profile is named "${theirName || "no name"}", which doesn't match their card here.` }),
+        el("div", { class: "hs-actions" },
+          small(`Connect with ${theirName || "this profile"}`, () => act(async () => finishUpgrade(pub, true)), true),
+          small("Not now", () => act(async () => { confirmNames.delete(pub); P.dropUpgrade(state, pub); }, "Okay. You're not connected on Nearify."))));
+    } else {
+      box.append(el("p", { class: "hs-note", text: `${name} said yes. Finishing connecting your Nearify accounts…` }));
+    }
+    return box;
+  }
+  if (!canUpgrade()) return null;
+  box.append(el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-link", text: "Connect Nearify accounts", on: { click: () => {
+    if (!confirm(`Ask ${name} to connect your Nearify accounts? If they say yes, Nearify will know you two are connected. This private connection stays as it is.`)) return;
+    act(async () => P.askUpgrade(state, mailbox, pub, accountProfile.id), `Asked. If ${name} says yes, your Nearify accounts will be connected.`);
+  } } })));
+  return box;
+}
+
+/** Their yes arrived: accept their request on Nearify, then tell them. */
+async function finishUpgrade(pub, confirmed = false) {
+  const person = state.people[pub];
+  if (person?.upgrade?.state !== "accept-needed" || !canUpgrade()) return false;
+  if (!confirmed) {
+    const profile = await account.publicProfile(person.upgrade.profile);
+    if (!profile) return false;
+    if (!sameName(profile.name, person.card.name)) { confirmNames.set(pub, profile.name); return false; }
+  }
+  if (!(await account.acceptConnection(person.upgrade.profile))) {
+    throw new Error(`Couldn't find ${person.card.name}'s request on Nearify yet. Try again in a moment.`);
+  }
+  confirmNames.delete(pub);
+  await P.completeUpgrade(state, mailbox, pub);
+  say(`You and ${person.card.name} are now connected on Nearify too.`);
+  return true;
+}
+
+async function processUpgrades() {
+  if (upgrading || busy || !canUpgrade() || !state?.me) return;
+  const waiting = Object.entries(state.people).filter(([pub, p]) => p.upgrade?.state === "accept-needed" && !confirmNames.has(pub));
+  if (!waiting.length) return;
+  upgrading = true;
+  let changed = false;
+  try {
+    for (const [pub] of waiting) {
+      try { changed = (await finishUpgrade(pub)) || changed; } catch (_) { /* try again on the next check */ }
+    }
+    if (changed) await persist();
+  } finally {
+    upgrading = false;
+    render();
+  }
 }
 
 function askButton(label, fn, done, primary) {
@@ -513,7 +616,7 @@ async function poll() {
   }
   if (state?.me && !document.hidden && !busy) {
     try {
-      if (await P.check(state, mailbox)) { await persist(); say(""); render(); }
+      if (await P.check(state, mailbox)) { await persist(); say(""); render(); processUpgrades(); }
     } catch (_) { /* offline: try again later */ }
   }
   const waiting = state?.invites?.length || Object.values(state?.people || {}).some((p) => p.status === "sent" || p.status === "accepted");
@@ -724,6 +827,7 @@ async function start() {
     }
     render();
     renderAccount();
+    processUpgrades();
   }
 }
 

@@ -76,3 +76,20 @@ describe("one list", () => {
     expect(list[0].row.name).toBe("Kim");
   });
 });
+
+describe("Make Standard in the one list", () => {
+  it("shows a person made Standard once, as the account connection", () => {
+    const privateRows = privatePeople({ people: { k: { card: { name: "Sam" }, status: "connected", since: 1, standard: "s" } } });
+    const list = mergePeople({ direct: [{ profile_id: "s", name: "Sam", connected_at: "2026-12-20" }], privateRows });
+    expect(list).toHaveLength(1);
+    expect(list[0].kind).toBe("standard");
+  });
+  it("keeps the private row if the account connection isn't loaded", () => {
+    const privateRows = privatePeople({ people: { k: { card: { name: "Sam" }, status: "connected", since: 1, standard: "s" } } });
+    expect(mergePeople({ privateRows })).toHaveLength(1);
+  });
+  it("puts an ask to connect accounts with the people waiting on you", () => {
+    const [row] = privatePeople({ people: { k: { card: { name: "Sam" }, status: "connected", since: 1, upgrade: { state: "asked-you" } } } });
+    expect(row).toMatchObject({ needsYou: true, meta: "Wants to connect your Nearify accounts" });
+  });
+});
