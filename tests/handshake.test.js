@@ -174,20 +174,66 @@ describe("handshakes", () => {
     });
   });
 
-  it("shares a public profile photo and profile link with the card", async () => {
+  it("shares a public profile photo on the card but keeps the permanent profile link out of the QR", async () => {
     const alex = await P.setUp(P.emptyState(), {
       name: "Alex", building: "Plant sensor",
       avatar_url: "https://cdn.example.org/alex.jpg",
       profile_url: "https://nearify.org/profile/123/"
     });
-    const invite = P.parseInvite(new URL(P.createInvite(alex, "https://nearify.org")).hash);
-    expect(invite.card).toMatchObject({
+    const link = P.createInvite(alex, "https://nearify.org");
+    expect(link).not.toContain("profile");
+    const invite = P.parseInvite(new URL(link).hash);
+    expect(invite.card).toEqual({
       name: "Alex", building: "Plant sensor",
-      avatar_url: "https://cdn.example.org/alex.jpg",
-      profile_url: "https://nearify.org/profile/123/"
+      avatar_url: "https://cdn.example.org/alex.jpg"
     });
     expect(P.cleanCard({ name: "Alex", avatar_url: "javascript:alert(1)", profile_url: "https://evil.example/profile/1" }))
       .toEqual({ name: "Alex" });
+  });
+
+  it("exchanges permanent profile links only after both people say yes", async () => {
+    const mail = memoryMailbox();
+    const alex = await P.setUp(P.emptyState(), { name: "Alex", profile_url: "https://nearify.org/profile/aaa/" });
+    const sam = await P.setUp(P.emptyState(), { name: "Sam", profile_url: "https://nearify.org/profile/bbb/" });
+    await P.answerInvite(sam, mail, P.parseInvite(new URL(P.createInvite(alex, "https://nearify.org")).hash));
+    await P.check(alex, mail);
+    // Alex has not said yes yet: Sam's request carries no profile link.
+    expect(alex.people[sam.me.pub]).toMatchObject({ status: "request" });
+    expect(alex.people[sam.me.pub].card.profile_url).toBeUndefined();
+    expect(sam.people[alex.me.pub].card.profile_url).toBeUndefined();
+    await P.acceptRequest(alex, mail, sam.me.pub);
+    await P.check(sam, mail);
+    await P.check(alex, mail);
+    expect(sam.people[alex.me.pub]).toMatchObject({ status: "connected", card: { profile_url: "https://nearify.org/profile/aaa/" } });
+    expect(alex.people[sam.me.pub]).toMatchObject({ status: "connected", card: { profile_url: "https://nearify.org/profile/bbb/" } });
+  });
+
+  it("exchanges profile links when two people scan each other's cards", async () => {
+    const mail = memoryMailbox();
+    const alex = await P.setUp(P.emptyState(), { name: "Alex", profile_url: "https://nearify.org/profile/aaa/" });
+    const sam = await P.setUp(P.emptyState(), { name: "Sam", profile_url: "https://nearify.org/profile/bbb/" });
+    await P.answerInvite(sam, mail, P.parseInvite(new URL(P.createInvite(alex, "https://nearify.org")).hash));
+    await P.answerInvite(alex, mail, P.parseInvite(new URL(P.createInvite(sam, "https://nearify.org")).hash));
+    await P.check(alex, mail);
+    await P.check(sam, mail);
+    await P.check(alex, mail);
+    expect(sam.people[alex.me.pub]).toMatchObject({ status: "connected", card: { profile_url: "https://nearify.org/profile/aaa/" } });
+    expect(alex.people[sam.me.pub]).toMatchObject({ status: "connected", card: { profile_url: "https://nearify.org/profile/bbb/" } });
+  });
+
+  it("still connects with older clients whose accept carries no card", async () => {
+    const mail = memoryMailbox();
+    const alex = await person("Alex");
+    const sam = await person("Sam");
+    await P.answerInvite(sam, mail, P.parseInvite(new URL(P.createInvite(alex, "https://nearify.org")).hash));
+    await P.check(alex, mail);
+    // Simulate an older Alex whose accept message carries no card.
+    const real = alex.me.card;
+    alex.me.card = undefined;
+    await P.acceptRequest(alex, mail, sam.me.pub);
+    alex.me.card = real;
+    await P.check(sam, mail);
+    expect(sam.people[alex.me.pub]).toMatchObject({ status: "connected", card: { name: "Alex" } });
   });
 
   it("cleans names: trims, removes control characters, limits length", () => {

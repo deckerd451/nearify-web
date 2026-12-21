@@ -14,10 +14,12 @@ async function initialize() {
   const userId = data?.session?.user?.id;
   if (!userId) return;
   root.hidden = false;
+  // Closing "Public profile QR" also hides the permanent code.
+  root.addEventListener("toggle", () => { if (!root.open) panel.hidden = true; });
 
   showButton.addEventListener("click", async () => {
     showButton.disabled = true;
-    status.textContent = "Loading your profile QR…";
+    status.textContent = "Loading your public profile QR…";
     panel.hidden = false;
     try {
       const { data: profile, error } = await supabase
@@ -39,8 +41,8 @@ async function initialize() {
         correctLevel: window.QRCode.CorrectLevel.M,
       });
       profileLink.href = url;
-      status.textContent = "This is your permanent Nearify profile QR. It does not change between events.";
-      showButton.textContent = "Refresh my QR";
+      status.textContent = "Public and permanent: anyone with this QR can open your profile. To connect with someone you've just met, use Show my QR above.";
+      showButton.textContent = "Show public QR again";
     } catch (_) {
       codeBox.replaceChildren();
       status.textContent = "Couldn't load your QR. Please try again.";
