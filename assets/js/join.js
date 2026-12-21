@@ -1016,7 +1016,9 @@ function showGuestForm() {
   hide(document.getElementById("guestJoinedState"));
   setGuestView("join");
   try {
-    const saved = localStorage.getItem("intent_primary");
+    const eventId = new URLSearchParams(window.location.search).get("event");
+    const eventSaved = eventId ? localStorage.getItem(`intent_primary:${eventId}`) : null;
+    const saved = eventSaved || localStorage.getItem("intent_primary");
     const goal = [...document.querySelectorAll('input[name="guestGoal"]')].find((input) => input.value === saved);
     if (goal) {
       goal.checked = true;
