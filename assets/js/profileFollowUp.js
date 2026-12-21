@@ -39,7 +39,12 @@ export function mountProfileFollowUp(profileId,userId) {
     const canKeepPrivateNotes=!['none','incoming','blocked'].includes(state.status);
     const preservedContext=canKeepPrivateNotes?root.querySelector('.private-context[data-contact-editing],.private-context[open]'):null;
     const contactsOpen=!!root.querySelector('.profile-contact-options')?.open;
-    root.hidden=false;root.replaceChildren(el('h2','Stay in touch'),el('p',state.can_message?'Message them here, or save a private reminder for next time.':FOLLOW_UP_COPY[state.status]||FOLLOW_UP_COPY.none));
+    root.hidden=false;
+    const heading=state.can_message?'Continue the conversation':state.status==='none'?'Connect on Nearify':'Stay in touch';
+    const description=state.can_message
+      ?'Send a message here. Your private notes are only visible to you.'
+      :(FOLLOW_UP_COPY[state.status]||FOLLOW_UP_COPY.none);
+    root.replaceChildren(el('h2',heading),el('p',description));
     if(!canKeepPrivateNotes&&['none','incoming'].includes(state.status)){
       root.append(el('p','Save or accept this connection first to add private notes.'));
     }
@@ -60,10 +65,6 @@ export function mountProfileFollowUp(profileId,userId) {
     root.append(actions);
     const privatePanel=canKeepPrivateNotes?(preservedContext||appendPrivateContext(root,profileId,()=>active)):null;
     if(preservedContext)root.append(preservedContext);
-    if(privatePanel){
-      const reminder=button('Save a reminder',()=>{privatePanel.open=true;privatePanel.scrollIntoView({block:'nearest'});});
-      actions.append(reminder);
-    }
     const contactOptions=el('details',null,'profile-contact-options');contactOptions.open=contactsOpen;
     contactOptions.append(el('summary','Contact details'));
     if(state.contact){
