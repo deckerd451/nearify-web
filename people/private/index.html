@@ -3,96 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Private contacts | Nearify</title>
-  <meta name="description" content="Your private contacts and personal notes, visible only to you." />
+  <title>People you've met | Nearify</title>
   <meta name="robots" content="noindex" />
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261101-mobile1" />
-  <link rel="stylesheet" href="../../assets/css/people.css?v=20261212-cohesive1" />
-  <link rel="stylesheet" href="../../assets/css/follow-up.css?v=20261106-ambient1" />
-  <style>
-    .private-page { max-width: 860px; margin: 0 auto; padding: 28px 20px 64px; }
-    .private-page h1 { margin: 18px 0 8px; font-size: clamp(28px,5vw,36px); color: #f7f7ff; }
-    .private-lede { margin: 0 0 24px; color: #c0c4dc; line-height: 1.55; }
-    .private-contacts { border-top: 1px solid rgba(197,184,255,.2); padding-top: 20px; }
-    .private-contacts-head { margin-bottom: 16px; }
-    .private-contacts-head h2 { margin: 0; font-size: 19px; color: #f7f7ff; }
-    .private-contacts-add { display: block; margin-top: 5px; color: #c0c4dc; font-size: 13px; }
-    .private-add-form { margin: 0 0 24px; padding: 18px; border: 1px solid rgba(197,184,255,.18); border-radius: 12px; background: #171c2e; }
-    .private-add-form h3 { margin: 0 0 14px; color: #f7f7ff; font-size: 17px; }
-    .private-add-form label { display: block; margin: 12px 0 6px; color: #e5e7f2; font-size: 14px; }
-    .private-add-form input,.private-add-form textarea { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; background: #101525; color: #f7f7ff; font: inherit; }
-    .private-add-form textarea { min-height: 88px; resize: vertical; }
-    .private-add-form .btn { margin: 14px 8px 0 0; }
-    .private-form-status { margin: 10px 0 0; color: #c0c4dc; font-size: 13px; }
-    .private-contact { display: block; padding: 18px; border: 1px solid rgba(197,184,255,.18); border-radius: 12px; background: #171c2e; }
-    .private-contact-name { margin: 0 0 6px; color: #f7f7ff; font-size: 17px; }
-    .private-contact-met,.private-contact-note { margin: 6px 0; color: #c0c4dc; line-height: 1.5; overflow-wrap: anywhere; }
-    .private-contact-reach { display: inline-block; margin: 8px 0; color: #d0c5ff; overflow-wrap: anywhere; }
-    .private-contact-status { color: #c0c4dc; font-size: 13px; }
-    .private-contact-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .private-contact-actions .btn { margin: 0; }
-    .private-state { margin: 28px 0; color: #c0c4dc; line-height: 1.55; }
-    .private-state[hidden] { display: none; }
-    .private-contact .btn { margin-top: 8px; }
-    @media(max-width:640px) { .private-page { padding: 20px 16px 48px; } }
-  </style>
+  <!-- Everyone you've met is now one list (docs/PRIVATE_CONNECTIONS_DESIGN.md §5). -->
+  <link rel="canonical" href="https://nearify.org/connections/" />
+  <meta http-equiv="refresh" content="0; url=/connections/" />
+  <script>location.replace("/connections/");</script>
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-  <div class="nav-container">
-    <header class="nav">
-      <div class="logo"><a href="../../index.html" aria-label="Nearify Home"><img class="logo-img" src="../../assets/images/nearify-logo.png?v=20260909" alt="" /><span class="logo-text">Nearify</span></a></div>
-      <div class="nav-links"><a href="/events/">Events</a><a href="/people/" aria-current="page">People</a></div>
-      <button class="nav-hamburger" id="navHamburger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
-    </header>
-    <nav class="nav-drawer" id="navDrawer" aria-label="Site navigation"><a href="/events/">Events</a><a href="/people/">People</a></nav>
-  </div>
-  <main id="main-content" class="private-page">
-    <a class="people-home-link" href="/people/">People</a>
-    <h1>Private contacts</h1>
-    <p class="private-lede">People you added yourself, separate from event saves and Nearify connections. Your notes and contact details are visible only to you.</p>
-    <section id="privateContactsSection" class="private-contacts" aria-labelledby="privateContactsHeading">
-      <div class="private-contacts-head">
-        <h2 id="privateContactsHeading">People you added</h2>
-        <span class="private-contacts-add">Saved privately · Only you can see these contacts</span>
-        <div class="private-contact-actions" aria-label="Contact exchange"><button id="privateContactsExport" class="btn" type="button">Export all contacts</button><button id="privateContactsImportButton" class="btn" type="button">Import from phone</button><input id="privateContactsImportFile" type="file" accept=".vcf,text/vcard" hidden /></div>
-        <p id="privateContactsExchangeStatus" class="private-form-status" role="status" aria-live="polite" hidden></p>
-      </div>
-      <form id="privateContactForm" class="private-add-form" hidden>
-        <h3 id="privateContactFormHeading">Add a private contact</h3>
-        <label for="privateContactName">Name</label>
-        <input id="privateContactName" name="name" type="text" maxlength="80" autocomplete="name" required />
-        <label for="privateContactWhere">Where you met (optional)</label>
-        <input id="privateContactWhere" name="where" type="text" maxlength="120" placeholder="Coffee shop, work, introduction…" />
-        <label for="privateContactPhone">Phone (optional)</label>
-        <input id="privateContactPhone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="Phone number" />
-        <label for="privateContactEmail">Email (optional)</label>
-        <input id="privateContactEmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="Email address" />
-        <label for="privateContactOrganization">Organization (optional)</label>
-        <input id="privateContactOrganization" name="organization" type="text" maxlength="120" autocomplete="organization" placeholder="Company or organization" />
-        <label for="privateContactWebsite">Website (optional)</label>
-        <input id="privateContactWebsite" name="website" type="url" maxlength="300" placeholder="https://…" />
-        <label for="privateContactNote">Private note (optional)</label>
-        <textarea id="privateContactNote" name="note" maxlength="500" placeholder="What would you like to remember?"></textarea>
-        <button id="privateContactSubmit" class="btn primary" type="submit">Save contact</button>
-        <button id="privateContactCancel" class="btn" type="button" hidden>Cancel</button>
-        <p id="privateContactFormStatus" class="private-form-status" role="status" aria-live="polite" hidden></p>
-      </form>
-      <p id="privateContactsLoadingState" class="private-state" role="status" aria-live="polite">Loading your private contacts…</p>
-      <p id="privateContactsAuthState" class="private-state" hidden>Sign in to view your private contacts. <a href="/join/">Sign in</a>.</p>
-      <p id="privateContactsEmptyState" class="private-state" hidden>You haven’t added any private contacts yet.</p>
-      <div id="privateContactsErrorState" class="private-state" role="alert" hidden>
-        <p>We couldn’t load your private contacts. Check your connection and try again.</p>
-        <button id="privateContactsRetry" class="btn primary" type="button">Try again</button>
-      </div>
-      <ul id="privateContactsList" class="connections-list" role="list" hidden></ul>
-    </section>
-  </main>
-  <footer class="footer">
-    <nav class="footer-links"><a href="/events/">Events</a><a href="/vision.html">Vision</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/support.html">Support</a><a href="mailto:hello@nearify.org">Contact</a></nav>
-    <p>© 2026 Nearify</p>
-  </footer>
-  <script type="module" src="../../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
-  <script type="module" src="../../assets/js/connectionsPrivate.js?v=20261212-structured1"></script>
+  <p>Everyone you've met is now in one list: <a href="/connections/">People you've met</a>.</p>
 </body>
 </html>

@@ -396,8 +396,8 @@ async function init() {
       // has higher specificity than the UA [hidden] attribute rule.
       const backBtn    = document.getElementById("profileBackBtn");
       if (backBtn && fromPeopleList) {
-        backBtn.href = "/people/connections/";
-        backBtn.textContent = "← Your connections";
+        backBtn.href = "/connections/";
+        backBtn.textContent = "← People you’ve met";
       }
       const openBtn    = document.getElementById("profileOpenAppBtn");
       const getAppLink = document.getElementById("profileGetAppLink");

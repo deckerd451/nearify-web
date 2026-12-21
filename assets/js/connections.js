@@ -7,6 +7,8 @@ import {
   performSave,
   excludeOwnProfile,
 } from "./connectionState.js";
+import { loadState, vaultLink } from "./handshake/store.js?v=20261221-vault1";
+import { directPeople, privatePeople, mergePeople } from "./people/oneList.js?v=20261221-onelist1";
 
 function getInitials(name) {
   if (!name) return "?";
@@ -165,13 +167,15 @@ function renderConnection(conn) {
 
   // Show the durable event-save relationship, not messaging approval.
   // Messaging permission is separate and must not imply a mutual connection.
-  const labelText = stateLabelText(state);
+  // Direct (QR/app) connections were accepted by both people.
+  const directOnly = conn.direct && state !== CONNECTION_STATE.CONNECTED && state !== CONNECTION_STATE.SAVE_BACK;
+  const labelText = directOnly ? "Connected" : stateLabelText(state);
   if (labelText) {
     const aside = document.createElement("div");
     aside.className = "connection-row-aside";
 
     const chip = document.createElement("span");
-    chip.className = "connection-state-chip connection-state-" + state;
+    chip.className = "connection-state-chip connection-state-" + (directOnly ? CONNECTION_STATE.CONNECTED : state);
     chip.textContent = labelText;
     aside.appendChild(chip);
 
@@ -208,6 +212,88 @@ function renderRecoveredGuest(conn) {
   row.appendChild(body);
   li.appendChild(row);
   return li;
+}
+
+// Private people live only in this browser (Your People handshakes). Their
+// replies, introductions and contact details are on the Private connections page.
+function renderPrivate(row) {
+  const li = document.createElement("li");
+  li.setAttribute("role", "listitem");
+  const link = document.createElement("a");
+  link.href = "/handshake/";
+  link.className = "connection-row";
+  link.appendChild(buildAvatarNode(row.name, row.avatar_url));
+  const body = document.createElement("div");
+  body.className = "connection-row-body";
+  const nameEl = document.createElement("div");
+  nameEl.className = "connection-row-name";
+  nameEl.textContent = row.name;
+  const meta = document.createElement("div");
+  meta.className = "connection-row-meta";
+  meta.textContent = row.meta;
+  body.append(nameEl, meta);
+  const arrow = document.createElement("span");
+  arrow.className = "connection-row-arrow";
+  arrow.setAttribute("aria-hidden", "true");
+  arrow.textContent = "›";
+  link.append(body, arrow);
+  li.appendChild(link);
+  const aside = document.createElement("div");
+  aside.className = "connection-row-aside";
+  const chip = document.createElement("span");
+  chip.className = "connection-state-chip connection-state-private";
+  chip.textContent = row.needsYou ? "Private · Your reply" : "Private";
+  chip.title = "Kept privately. Nearify can't see this connection.";
+  aside.appendChild(chip);
+  li.appendChild(aside);
+  return li;
+}
+
+async function loadPrivateRows() {
+  try { return privatePeople(await loadState()); } catch (_) { return []; }
+}
+
+async function loadDirectRows(ownProfileId) {
+  if (!ownProfileId) return [];
+  try {
+    const mine = "requester_profile_id.eq." + ownProfileId + ",addressee_profile_id.eq." + ownProfileId;
+    const [accepted, blocked] = await Promise.all([
+      supabase.from("connections").select("requester_profile_id,addressee_profile_id,updated_at").eq("status", "accepted").or(mine).order("updated_at", { ascending: false }),
+      supabase.from("connections").select("requester_profile_id,addressee_profile_id").eq("status", "blocked").or(mine),
+    ]);
+    if (accepted.error || blocked.error) throw accepted.error || blocked.error;
+    const ids = [...new Set((accepted.data || []).flatMap((e) => [e.requester_profile_id, e.addressee_profile_id]))].filter((id) => id && id !== ownProfileId);
+    if (!ids.length) return [];
+    const { data: profiles, error } = await supabase.from("profiles").select("id,name,avatar_url").in("id", ids);
+    if (error) throw error;
+    return directPeople(ownProfileId, accepted.data || [], blocked.data || [], profiles || []);
+  } catch (err) {
+    logger.warn("[Connections] Could not load direct connections:", err?.message || err);
+    return [];
+  }
+}
+
+/** Private people kept with the account but not unlocked in this browser yet. */
+async function showVaultBanner(listEl) {
+  try {
+    if ((await vaultLink.load())?.key) return;
+    const { data } = await supabase.rpc("get_private_vault");
+    if (!(Array.isArray(data) ? data.length : data)) return;
+    const banner = document.createElement("p");
+    banner.className = "connections-private-banner";
+    banner.append("You have private connections kept with your account. ");
+    const link = document.createElement("a");
+    link.href = "/handshake/";
+    link.textContent = "Unlock them on this device";
+    banner.append(link, ".");
+    listEl.parentNode.insertBefore(banner, listEl);
+  } catch (_) { /* optional hint */ }
+}
+
+function renderEntries(listEl, entries) {
+  for (const entry of entries) {
+    listEl.appendChild(entry.kind === "private" ? renderPrivate(entry.row) : renderConnection(entry.conn));
+  }
 }
 
 function mountConnectionSearch(listEl, total) {
@@ -264,9 +350,20 @@ async function loadConnections() {
 
   try {
     showOnly(loadingEl);
+    listEl.parentNode.querySelector(".connections-private-banner")?.remove();
+    const privateRows = await loadPrivateRows();
     const { data: { session } } = await getSessionCached();
     if (!session) {
-      showOnly(authEl);
+      if (!privateRows.length) {
+        showOnly(authEl);
+        return;
+      }
+      // Signed out: show the private people kept in this browser, and offer sign-in for the rest.
+      listEl.innerHTML = "";
+      renderEntries(listEl, mergePeople({ privateRows }));
+      mountConnectionSearch(listEl, listEl.children.length);
+      showOnly(listEl);
+      authEl.style.display = "";
       return;
     }
 
@@ -282,10 +379,11 @@ async function loadConnections() {
     }
     const ownProfileIds = new Set([session.user.id, ownProfile?.id].filter(Boolean));
 
-    const [regular, recovered, saved] = await Promise.all([
+    const [regular, recovered, saved, direct] = await Promise.all([
       supabase.rpc("get_my_connections", { p_status: "all" }),
       supabase.rpc("get_my_claimed_guest_connections"),
       supabase.rpc("get_saved_people"),
+      loadDirectRows(ownProfile?.id),
     ]);
     const { data, error } = regular;
 
@@ -321,13 +419,20 @@ async function loadConnections() {
       return true;
     });
 
-    if (connections.length === 0 && distinctGuests.length === 0) {
+    const entries = mergePeople({
+      standard: connections,
+      direct: excludeOwnProfile(direct, ownProfileIds),
+      privateRows,
+    });
+    if (!privateRows.length) showVaultBanner(listEl);
+
+    if (entries.length === 0 && distinctGuests.length === 0) {
       showOnly(emptyEl);
       return;
     }
 
     listEl.innerHTML = "";
-    connections.forEach(conn => listEl.appendChild(renderConnection(conn)));
+    renderEntries(listEl, entries);
     distinctGuests.forEach(conn => listEl.appendChild(renderRecoveredGuest(conn)));
     mountConnectionSearch(listEl, listEl.children.length);
     showOnly(listEl);

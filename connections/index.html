@@ -199,7 +199,7 @@
       .connection-row-event { max-width: 100%; white-space: normal; }
     }
   </style>
-  <link rel="stylesheet" href="../assets/css/people.css?v=20261212-cohesive1" />
+  <link rel="stylesheet" href="../assets/css/people.css?v=20261221-onelist1" />
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
 <link rel="stylesheet" href="../assets/css/follow-up.css?v=20261106-ambient1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&display=swap" />
@@ -227,12 +227,12 @@
   <main id="main-content" class="connections-page">
     <nav class="people-switcher" aria-label="People lists">
       <a href="/connections/" aria-current="page">People you’ve met</a>
-      <a href="/people/connections/">Your connections</a>
+      <a href="/handshake/">Private connections</a>
     </nav>
     <a class="people-home-link" href="/people/">People</a>
     <div class="connections-page-header">
       <h1>People you've met</h1>
-      <p class="connections-page-subhead">People you saved through Nearify events, with the context of where you met.</p>
+      <p class="connections-page-subhead">Everyone you've met through Nearify: people from events, people you connected with in the app, and private connections only you can see.</p>
     </div>
 
     <!-- Loading state -->
@@ -244,7 +244,7 @@
 
     <!-- Not signed in -->
     <div id="connectionsAuthState" style="display:none;">
-      <p>Sign in to see the people you’ve saved through Nearify events.</p>
+      <p>Sign in to see the people you’ve met through Nearify events and the app.</p>
       <a href="../join/index.html" class="btn primary">Sign In</a>
 
     </div>
@@ -257,7 +257,7 @@
 
     <!-- Empty state -->
     <div id="connectionsEmptyState" style="display:none;">
-      <p>No one saved from an event yet.</p>
+      <p>No one here yet. Save people at an event, or scan someone’s QR to connect.</p>
       <a href="../events/index.html" class="btn primary">Browse Events</a>
     </div>
 
@@ -280,6 +280,6 @@
   </footer>
 
   <script type="module" src="../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
-  <script type="module" src="../assets/js/connections.js?v=20261212-mutualsave1"></script>
+  <script type="module" src="../assets/js/connections.js?v=20261221-onelist1"></script>
 </body>
 </html>
