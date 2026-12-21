@@ -3,12 +3,15 @@
  * each other. Introductions need both people to say yes.
  * All text is set with textContent; nothing from a card is parsed as HTML.
  */
-import * as P from "./protocol.js?v=20261221-qrprivacy1";
+import * as P from "./protocol.js?v=20261221-vault1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
-import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261212-public-card1";
-import { loadState, saveState, deleteEverything, askToKeep } from "./store.js";
+import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261221-vault1";
+import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
+import { createVaultSync } from "./vaultSync.js?v=20261221-vault1";
+import { browserPasskey } from "./passkey.js?v=20261221-vault1";
+import { exportState, importState, mergeContent } from "./vault.js?v=20261221-vault1";
 
 const $ = (id) => document.getElementById(id);
 let state;
@@ -31,12 +34,201 @@ function el(tag, props = {}, ...kids) {
 
 function say(text) { $("hsStatus").textContent = text; }
 
+// ── Keeping people with the account (private vault) ─────────────────────────
+let vault = null;          // vaultSync, when signed in
+let vaultStatus = null;    // { kind: "none" | "locked" | "linked", ... }
+let vaultCode = null;      // recovery code to show once, right after setup
+let syncTimer = null;
+let syncing = false;
+let edits = 0;
+
+/** Save on this device, then sync to the account soon after. */
+async function persist() {
+  edits++;
+  await saveState(state);
+  scheduleSync();
+}
+
+function scheduleSync(delay = 1500) {
+  if (!vault || vaultStatus?.kind !== "linked") return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(runSync, delay);
+}
+
+async function runSync() {
+  if (!vault || vaultStatus?.kind !== "linked" || !state?.me) return;
+  if (syncing || busy) return scheduleSync(1000);
+  syncing = true;
+  const before = edits;
+  try {
+    const result = await vault.sync(state);
+    if (result.unlinked) {
+      vaultStatus = { kind: "none" };
+      say("Your people are no longer kept with your account. They're still here in this browser.");
+    } else if (result.changed) {
+      // Something changed here while syncing: fold it in rather than lose it.
+      state = edits === before ? result.state : await importState(mergeContent(await exportState(state), await exportState(result.state)));
+      await saveState(state);
+      if (edits !== before) scheduleSync();
+      fillEdit();
+      render();
+    }
+    if (vaultStatus?.kind === "linked") vaultStatus.syncedAt = Date.now();
+  } catch (_) {
+    /* offline or busy server: the next change or visit tries again */
+  } finally {
+    syncing = false;
+    renderVault();
+  }
+}
+
+async function refreshVault() {
+  if (!vault) return;
+  try { vaultStatus = await vault.status(); } catch (_) { vaultStatus = null; }
+  renderVault();
+  if (vaultStatus?.kind === "linked") runSync();
+}
+
+const OFFER_DISMISSED = "nearify-vault-offer-dismissed";
+const offerDismissed = () => { try { return localStorage.getItem(OFFER_DISMISSED) === "1"; } catch (_) { return false; } };
+
+async function setUpVault() {
+  if (busy || !vault || !state?.me) return;
+  busy = true;
+  say("Keeping your people with your account…");
+  try {
+    const addPasskey = await browserPasskey.maybeSupported();
+    const { code, passkeyAdded } = await vault.setUp(state, { addPasskey, userName: state.me.card.name });
+    vaultCode = { code, passkeyAdded };
+    vaultStatus = { kind: "linked", syncedAt: Date.now() };
+    say("");
+  } catch (err) {
+    say(err.message || "Couldn't keep your people with your account.");
+  } finally {
+    busy = false;
+    renderVault();
+  }
+}
+
+async function unlockVault(how) {
+  if (busy || !vault) return;
+  busy = true;
+  say("Unlocking your people…");
+  try {
+    let result;
+    if (how === "passkey") {
+      result = await vault.unlockWithPasskey(state);
+    } else {
+      const addPasskey = $("hsVaultAddPasskey")?.checked && await browserPasskey.maybeSupported();
+      result = await vault.unlock(state, { code: $("hsVaultCode").value }, { addPasskey, userName: state?.me?.card?.name || accountProfile?.name || "" });
+    }
+    state = result.state;
+    await saveState(state);
+    vaultStatus = { kind: "linked", syncedAt: Date.now() };
+    fillEdit();
+    newInvite();
+    const n = Object.values(state.people).filter((p) => p.status === "connected").length + Object.keys(state.notes || {}).length;
+    say(`Your people are here: ${n === 1 ? "1 person" : `${n} people`}.` +
+      (result.kept ? ` ${result.kept === 1 ? "1 person" : `${result.kept} people`} from this browser's own card ${result.kept === 1 ? "was" : "were"} kept as notes.` : "") +
+      (result.passkeyAdded ? " This device's passkey can unlock them too." : ""));
+  } catch (err) {
+    say(err.message || "Couldn't unlock your people.");
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+/** The vault card at the top (set up, unlock, or the one-time recovery code) and its settings. */
+function renderVault() {
+  const top = $("hsVault");
+  const info = $("hsVaultInfo");
+  if (!top || !info) return;
+  const kind = vaultStatus?.kind;
+  info.hidden = !vault || !vaultStatus;
+  if (!vault || !vaultStatus) { top.hidden = true; top.dataset.view = ""; return; }
+
+  // Rebuild the top card only when what it shows changes, so a half-typed
+  // recovery code or a ticked box survives the page's regular refreshes.
+  const view = vaultCode ? "code:" + vaultCode.code
+    : kind === "locked" ? `locked:${vaultStatus.hasPasskey}:${Boolean(state?.me)}`
+    : kind === "none" && state?.me && !offerDismissed() ? "offer" : "";
+  if (top.dataset.view !== view) {
+  top.dataset.view = view;
+  top.hidden = true;
+  if (vaultCode) {
+    const codeBox = el("p", { class: "hs-vault-code", text: vaultCode.code });
+    const saved = el("input", { type: "checkbox", id: "hsVaultSaved" });
+    const done = el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Done", disabled: true, on: { click: () => { vaultCode = null; renderVault(); say("Your people are kept with your account, sealed."); } } });
+    saved.addEventListener("change", () => { done.disabled = !saved.checked; });
+    top.replaceChildren(
+      el("h2", { class: "hs-setup-title", text: "Save your recovery code" }),
+      el("p", { class: "hs-note", text: vaultCode.passkeyAdded
+        ? "Your people are now kept with your account, sealed so only you can open them. On devices that share your passwords, the \"Your people\" passkey unlocks them. Anywhere else, you need this code."
+        : "Your people are now kept with your account, sealed so only you can open them. To open them on another device, you need this code." }),
+      codeBox,
+      el("div", { class: "hs-actions" },
+        el("button", { type: "button", class: "hs-btn", text: "Copy code", on: { click: async () => { try { await navigator.clipboard.writeText(vaultCode.code); say("Copied. Keep it somewhere safe, like a password manager."); } catch (_) { say("Select the code and copy it."); } } } })),
+      el("p", { class: "hs-note hs-vault-warning", text: "This is the only time we'll show it. We can't see it or reset it: if you lose it and your passkey, nobody can open your people, including us." }),
+      el("label", { class: "hs-check", for: "hsVaultSaved" }, saved, " I've saved my recovery code somewhere safe"),
+      el("div", { class: "hs-actions" }, done));
+    top.hidden = false;
+  } else if (kind === "locked") {
+    const parts = [
+      el("h2", { class: "hs-setup-title", text: "Your people are kept with your account" }),
+      el("p", { class: "hs-note", text: "Unlock them to use them on this device." + (state?.me ? " Anyone you're connected with only in this browser will be kept as a note." : "") }),
+    ];
+    if (vaultStatus.hasPasskey) {
+      parts.push(el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Unlock with passkey", on: { click: () => unlockVault("passkey") } })));
+    }
+    const form = el("form", { method: "dialog", novalidate: true, on: { submit: (e) => { e.preventDefault(); unlockVault("code"); } } },
+      el("label", { class: "hs-label", for: "hsVaultCode", text: "Recovery code" }),
+      el("input", { class: "hs-input hs-vault-input", id: "hsVaultCode", type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" }),
+      el("label", { class: "hs-check", for: "hsVaultAddPasskey" }, el("input", { type: "checkbox", id: "hsVaultAddPasskey", checked: true }), " Also set up a passkey on this device"),
+      el("div", { class: "hs-actions" }, el("button", { type: "submit", class: vaultStatus.hasPasskey ? "hs-btn" : "hs-btn hs-btn-primary", text: "Unlock with code" })));
+    parts.push(form);
+    top.replaceChildren(...parts);
+    top.hidden = false;
+  } else if (kind === "none" && state?.me && !offerDismissed()) {
+    top.replaceChildren(
+      el("h2", { class: "hs-setup-title", text: "Keep your people if you change devices" }),
+      el("p", { class: "hs-note", text: "Right now everyone you meet is kept only in this browser. Keep them with your Nearify account too, sealed so only you can open them, and they'll be on any device you sign in to." }),
+      el("div", { class: "hs-actions" },
+        el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Keep them with my account", on: { click: setUpVault } }),
+        el("button", { type: "button", class: "hs-btn", text: "Not now", on: { click: () => { try { localStorage.setItem(OFFER_DISMISSED, "1"); } catch (_) {} renderVault(); } } })));
+    top.hidden = false;
+  }
+  }
+
+  // Settings and privacy → Keep with your account
+  const infoParts = [el("summary", { text: "Keep with your account" })];
+  if (kind === "linked") {
+    const when = vaultStatus.syncedAt ? ` Last synced ${new Date(vaultStatus.syncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "";
+    infoParts.push(
+      el("p", { class: "hs-note", text: "Your people are kept with your Nearify account, sealed with a key only your passkey or recovery code can open. Changes sync to your other devices." + when }),
+      el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-danger", text: "Stop keeping with my account", on: { click: async () => {
+        if (!confirm("Delete the copy kept with your Nearify account? Your people stay in this browser, but other devices stop syncing.")) return;
+        try { await vault.remove(); vaultStatus = { kind: "none" }; say("The copy kept with your account was deleted. Your people are still in this browser."); } catch (err) { say(err.message); }
+        renderVault();
+      } } })));
+  } else if (kind === "locked") {
+    infoParts.push(el("p", { class: "hs-note", text: "Your account keeps people that aren't unlocked on this device yet. Use the card at the top of this page." }));
+  } else if (state?.me) {
+    infoParts.push(
+      el("p", { class: "hs-note", text: "Keep your people with your Nearify account, sealed so only you can open them, so they follow you to new devices." }),
+      el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn", text: "Keep them with my account", on: { click: setUpVault } })));
+  } else {
+    infoParts.push(el("p", { class: "hs-note", text: "Make your card first." }));
+  }
+  info.replaceChildren(...infoParts);
+}
+
 async function act(fn, done) {
   if (busy) return;
   busy = true;
   try {
     await fn();
-    await saveState(state);
+    await persist();
     if (done) say(done);
   } catch (err) {
     say(err?.message?.startsWith("Mailbox") ? "Couldn't reach the server. Check your connection and try again." : err.message || "Something went wrong.");
@@ -267,6 +459,7 @@ function setCardSide(side, moveFocus = true) {
 
 function render() {
   const ready = !!state?.me;
+  renderVault();
   $("hsSetupForm").hidden = ready;
   $("hsMain").hidden = !ready;
   const invite = $("hsInvite");
@@ -316,11 +509,11 @@ async function poll() {
   clearTimeout(timer);
   if (state?.me && !document.hidden && !busy && inviteLink && inviteIsStale()) {
     newInvite();
-    await saveState(state).catch(() => {});
+    await persist().catch(() => {});
   }
   if (state?.me && !document.hidden && !busy) {
     try {
-      if (await P.check(state, mailbox)) { await saveState(state); say(""); render(); }
+      if (await P.check(state, mailbox)) { await persist(); say(""); render(); }
     } catch (_) { /* offline: try again later */ }
   }
   const waiting = state?.invites?.length || Object.values(state?.people || {}).some((p) => p.status === "sent" || p.status === "accepted");
@@ -472,15 +665,24 @@ async function start() {
   $("hsBackup").addEventListener("click", () => act(backup));
   $("hsRestore").addEventListener("click", () => restore());
   $("hsDelete").addEventListener("click", async () => {
-    if (!confirm("Delete your card and everyone you've connected with from this browser? This can't be undone.")) return;
+    const kept = vaultStatus?.kind === "linked";
+    if (!confirm(kept
+      ? "Delete your card and everyone you've connected with from this browser and from your Nearify account? This can't be undone."
+      : "Delete your card and everyone you've connected with from this browser? This can't be undone.")) return;
+    if (kept) {
+      try { await vault.remove(); vaultStatus = { kind: "none" }; } catch (_) {
+        return say("Couldn't delete the copy kept with your account. Check your connection and try again.");
+      }
+    }
     await deleteEverything();
     state = P.emptyState();
     inviteLink = "";
     setCardSide("profile", false);
     render();
-    say("Everything was deleted from this browser.");
+    say(kept ? "Everything was deleted from this browser and your account." : "Everything was deleted from this browser.");
+    renderVault();
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); scheduleSync(300); } });
 
   if (state.me) { newInvite(); fillEdit(); await saveState(state); }
   render();
@@ -492,6 +694,10 @@ async function start() {
   poll();
   account = await connectAccount();
   if (account) {
+    if (account.userId && account.rpc) {
+      vault = createVaultSync({ rpc: account.rpc, local: vaultLink, passkey: browserPasskey, userId: account.userId });
+      refreshVault();
+    }
     accountProfile = await account.profile().catch(() => null);
     if (accountProfile?.name) {
       const canonical = { name: accountProfile.name, building: accountProfile.building || "", avatar_url: accountProfile.avatar_url || "", profile_url: accountProfile.profile_url || "" };

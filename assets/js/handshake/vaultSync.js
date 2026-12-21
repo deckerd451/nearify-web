@@ -1,0 +1,173 @@
+/**
+ * Keeps Your People in step with the account's private vault.
+ * Design: docs/PRIVATE_CONNECTIONS_DESIGN.md §4.
+ *
+ * Everything that touches the server or the browser is passed in, so this
+ * can be tested without either:
+ *   rpc(name, params)  → { data, error }   (Supabase, signed in)
+ *   local.load/save/clear                  (this device's link: vault key + version)
+ *   passkey.create/get                     (passkey.js)
+ */
+import * as V from "./vault.js?v=20261221-vault1";
+
+const subtle = globalThis.crypto.subtle;
+
+async function fingerprint(content) {
+  const bytes = new TextEncoder().encode(JSON.stringify(content));
+  return Array.from(new Uint8Array(await subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+class VaultConflict extends Error {}
+
+export function createVaultSync({ rpc, local, passkey = null, userId, iterations = V.RECOVERY_ITERATIONS }) {
+  async function remote() {
+    const { data, error } = await rpc("get_private_vault");
+    if (error) throw new Error("Couldn't reach your account. Check your connection.");
+    const row = Array.isArray(data) ? data[0] : data;
+    return row ? { ...row, version: Number(row.version) } : null;
+  }
+
+  async function put(expected, ciphertext, unlockers) {
+    const { data, error } = await rpc("put_private_vault", { p_expected_version: expected, p_ciphertext: ciphertext, p_unlockers: unlockers });
+    if (error) {
+      if (/vault changed/i.test(error.message || "")) throw new VaultConflict("vault changed");
+      throw new Error("Couldn't save to your account. Check your connection.");
+    }
+    return Number(data);
+  }
+
+  /** This device's link, only if it belongs to the signed-in account. */
+  async function link() {
+    const saved = await local.load();
+    if (!saved?.key) return null;
+    if (saved.userId !== userId) { await local.clear(); return null; }
+    return saved;
+  }
+
+  async function saveLink(key, version, content) {
+    await local.save({ key, version, userId, fingerprint: await fingerprint(content) });
+  }
+
+  async function maybeAddPasskey(raw, unlockers, { addPasskey, userName }) {
+    if (!addPasskey || !passkey) return { unlockers, passkeyAdded: false };
+    try {
+      const prfSalt = V.newPrfSalt();
+      const made = await passkey.create(userName, prfSalt);
+      if (!made?.prfOutput) return { unlockers, passkeyAdded: false };
+      return { unlockers: [await V.passkeyUnlocker(raw, made.id, prfSalt, made.prfOutput), ...unlockers].slice(0, 10), passkeyAdded: true };
+    } catch (_) {
+      return { unlockers, passkeyAdded: false }; // cancelled or unsupported: the recovery code still works
+    }
+  }
+
+  const api = {
+    /** "none": nothing in the account; "locked": in the account, not on this device; "linked": syncing here. */
+    async status() {
+      const here = await link();
+      const row = await remote();
+      if (!row) {
+        if (here) await local.clear();
+        return { kind: "none" };
+      }
+      if (!here) return { kind: "locked", hasPasskey: row.unlockers.some((u) => u.kind === "passkey") };
+      return { kind: "linked", updatedAt: row.updated_at };
+    },
+
+    /** Start keeping this device's people with the account. Returns the recovery code to show once. */
+    async setUp(state, { addPasskey = false, userName = "" } = {}) {
+      if (await remote()) throw new Error("Your account already keeps people. Unlock them on this device instead.");
+      const raw = V.newVaultKey();
+      const code = V.newRecoveryCode();
+      const added = await maybeAddPasskey(raw, [await V.recoveryUnlocker(raw, code, iterations)], { addPasskey, userName });
+      const key = await V.vaultCryptoKey(raw);
+      const content = await V.exportState(state);
+      const version = await put(0, await V.sealContent(key, content), added.unlockers);
+      await saveLink(key, version, content);
+      return { code, passkeyAdded: added.passkeyAdded };
+    },
+
+    /**
+     * Open the account's people on this device with a recovery code ({ code })
+     * or a passkey ({ credentialId, prfOutput }). Merges with anything already here.
+     * Returns { state, kept } — kept: people from another identity kept as notes.
+     */
+    async unlock(localState, secret, { addPasskey = false, userName = "" } = {}) {
+      const row = await remote();
+      if (!row) throw new Error("Nothing is kept with your account yet.");
+      const raw = await V.unwrapVaultKey(row.unlockers, secret);
+      const key = await V.vaultCryptoKey(raw);
+      const theirs = await V.openContent(key, row.ciphertext);
+      let content = theirs;
+      let kept = 0;
+      if (localState?.me?.privateKey) {
+        const mine = await V.exportState(localState);
+        if (mine.me.pub === theirs.me.pub) content = V.mergeContent(mine, theirs);
+        else ({ content, kept } = V.adoptVault(mine, theirs));
+      }
+      const added = await maybeAddPasskey(raw, row.unlockers, { addPasskey: addPasskey && Boolean(secret.code), userName });
+      let version = row.version;
+      try {
+        version = await put(row.version, await V.sealContent(key, content), added.unlockers);
+      } catch (err) {
+        if (!(err instanceof VaultConflict)) throw err;
+        // Another device wrote meanwhile; the next sync merges it in.
+      }
+      await saveLink(key, version, content);
+      return { state: await V.importState(content), kept, passkeyAdded: added.passkeyAdded };
+    },
+
+    /** Unlock with any of the account's passkeys on this device. */
+    async unlockWithPasskey(localState) {
+      const row = await remote();
+      const credentials = (row?.unlockers || []).filter((u) => u.kind === "passkey").map((u) => ({ id: u.id, prfSalt: u.prfSalt }));
+      if (!credentials.length || !passkey) throw new Error("No passkey is set up for your people. Use your recovery code.");
+      const got = await passkey.get(credentials);
+      if (!got) throw new Error("That passkey couldn't unlock your people. Use your recovery code.");
+      return api.unlock(localState, got);
+    },
+
+    /**
+     * Push this device's changes and pull other devices'. Safe to call often.
+     * Returns { state, changed, unlinked }.
+     */
+    async sync(state) {
+      const here = await link();
+      if (!here || !state?.me?.privateKey) return { state, changed: false };
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const row = await remote();
+        if (!row) { await local.clear(); return { state, changed: false, unlinked: true }; }
+        let content = await V.exportState(state);
+        let changed = false;
+        if (row.version !== here.version) {
+          let theirs;
+          try { theirs = await V.openContent(here.key, row.ciphertext); } catch (_) {
+            // The account's vault was replaced (new key): this link is stale.
+            await local.clear();
+            return { state, changed: false, unlinked: true };
+          }
+          content = content.me.pub === theirs.me.pub ? V.mergeContent(content, theirs) : V.adoptVault(content, theirs).content;
+          changed = true;
+        }
+        const print = await fingerprint(content);
+        if (!changed && print === here.fingerprint) return { state, changed: false };
+        try {
+          const version = await put(row.version, await V.sealContent(here.key, content), row.unlockers);
+          await local.save({ ...here, version, fingerprint: print });
+          return { state: changed ? await V.importState(content) : state, changed };
+        } catch (err) {
+          if (!(err instanceof VaultConflict)) throw err;
+          here.version = -1; // force a merge with the newer copy next time round
+        }
+      }
+      throw new Error("Couldn't save to your account. Try again in a moment.");
+    },
+
+    /** Delete the account's copy and stop syncing here. */
+    async remove() {
+      const { error } = await rpc("delete_private_vault");
+      if (error) throw new Error("Couldn't delete from your account. Check your connection.");
+      await local.clear();
+    },
+  };
+  return api;
+}

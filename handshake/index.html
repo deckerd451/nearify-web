@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&display=swap" />
   <link rel="stylesheet" href="/assets/css/paper-card.css?v=20261118-paper1" />
-  <link rel="stylesheet" href="/assets/css/handshake.css?v=20261212-qrpresent2" />
+  <link rel="stylesheet" href="/assets/css/handshake.css?v=20261221-vault1" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -49,6 +49,9 @@
     </section>
 
     <p class="hs-status" id="hsStatus" role="status" aria-live="polite"></p>
+
+    <!-- Keeping people with the account: unlock on a new device, the one-time recovery code, or an offer. Filled by page.js. -->
+    <section class="nf-paper hs-vault" id="hsVault" aria-label="Keep your people with your account" hidden></section>
 
     <!-- method="dialog": the form never navigates, so nothing typed reaches the address bar -->
     <form class="nf-paper hs-setup" id="hsSetupForm" method="dialog" novalidate>
@@ -156,6 +159,8 @@
           </form>
         </details>
 
+        <details class="hs-more" id="hsVaultInfo" hidden></details>
+
         <details class="hs-more">
           <summary>What we can see</summary>
           <ul>
@@ -165,6 +170,7 @@
             <li>Asks are sealed too. Someone two steps away never sees your name, only that someone their connection met is asking.</li>
             <li>How to reach you is never on the code people scan. It's sent, sealed, only to people you've connected with.</li>
             <li>Saying no, or cancelling, sends nothing. Nobody is told.</li>
+            <li>If you keep your people with your Nearify account, we store one sealed copy that only your passkey or recovery code can open. We can see that it exists, how big it is and when it changes, but not who is in it.</li>
             <li>We count daily totals, like how many cards were made or asks sent, so we know if this is useful. Just a number per day, nothing about who.</li>
           </ul>
         </details>
@@ -202,6 +208,6 @@
 
   <script type="module" src="../assets/js/navAuth.js?v=20261123-simple4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-  <script type="module" src="../assets/js/handshake/page.js?v=20261221-qrprivacy1"></script>
+  <script type="module" src="../assets/js/handshake/page.js?v=20261221-vault1"></script>
 </body>
 </html>
