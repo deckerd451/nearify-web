@@ -1016,18 +1016,20 @@ function showGuestForm() {
   hide(document.getElementById("guestJoinCta"));
   hide(document.getElementById("guestJoinedState"));
   setGuestView("join");
-  const eventId = new URLSearchParams(window.location.search).get("event");
-  const saved = readSavedGuestIntent(localStorage, eventId);
-  const goal = [...document.querySelectorAll('input[name="guestGoal"]')].find((input) => input.value === saved);
-  if (goal) {
-    goal.checked = true;
-    const extra = goal.closest("details.guest-more-goals");
-    if (extra) extra.open = true;
-    if (goal.value !== "meet_people") {
-      const optional = document.getElementById("guestGoalOptional");
-      if (optional) optional.open = true;
+  try {
+    const eventId = new URLSearchParams(window.location.search).get("event");
+    const saved = readSavedGuestIntent(localStorage, eventId);
+    const goal = [...document.querySelectorAll('input[name="guestGoal"]')].find((input) => input.value === saved);
+    if (goal) {
+      goal.checked = true;
+      const extra = goal.closest("details.guest-more-goals");
+      if (extra) extra.open = true;
+      if (goal.value !== "meet_people") {
+        const optional = document.getElementById("guestGoalOptional");
+        if (optional) optional.open = true;
+      }
     }
-  }
+  } catch (_) {}
 }
 
 function saveGhostFlatKeys(ghost) {
