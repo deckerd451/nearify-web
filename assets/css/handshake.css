@@ -188,3 +188,23 @@
 .hs-qr-only .hs-qr { width: min(280px, 76vw); height: min(280px, 76vw); margin-top: 18px; }
 .hs-qr-only .hs-card-back .hs-note { margin-top: 14px; }
 .hs-qr-only #hsNewCode { display: none; }
+
+/* Keeping people with the account (private vault) */
+.hs-vault { margin: 0 0 18px; }
+.hs-vault[hidden] { display: none; }
+.hs-vault .hs-setup-title { margin-top: 0; }
+.hs-vault-code {
+  margin: 12px 0;
+  padding: 14px 12px;
+  border-radius: 10px;
+  background: rgba(26, 22, 51, 0.06);
+  font: 600 clamp(15px, 4.4vw, 20px)/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+  text-align: center;
+  word-break: break-all;
+  user-select: all;
+}
+.hs-vault-warning { font-weight: 600; }
+.hs-vault-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.hs-check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; line-height: 1.4; cursor: pointer; }
+.hs-check input { margin-top: 3px; flex: none; }

@@ -40,6 +40,10 @@ export async function connectAccount() {
       },
       listSaved: () => saved.list(),
       removeSaved: (id) => saved.remove(id),
+      // For the private vault (vaultSync.js). Signed-in calls only; the
+      // mailbox never uses these, so it stays anonymous.
+      userId,
+      rpc: (name, params) => supabase.rpc(name, params),
     };
   } catch (_) {
     return null;

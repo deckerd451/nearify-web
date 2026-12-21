@@ -36,8 +36,17 @@ export function saveState(state) {
 }
 
 export function deleteEverything() {
-  return run("readwrite", (s) => s.delete(KEY));
+  return run("readwrite", (s) => { s.delete(VAULT_LINK); return s.delete(KEY); });
 }
+
+// This device's link to the account's private vault (vaultSync.js): the vault
+// key as a non-extractable CryptoKey, the last synced version and its account.
+const VAULT_LINK = "vault-link";
+export const vaultLink = {
+  load: async () => (await run("readonly", (s) => s.get(VAULT_LINK))) || null,
+  save: (link) => run("readwrite", (s) => s.put(link, VAULT_LINK)),
+  clear: () => run("readwrite", (s) => s.delete(VAULT_LINK)),
+};
 
 /** Ask the browser not to clear this storage on its own. */
 export async function askToKeep() {
