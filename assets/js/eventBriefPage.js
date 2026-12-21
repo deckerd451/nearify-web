@@ -36,7 +36,7 @@ async function show(event, { confirmed = false } = {}) {
     if (!confirmed && !(await attending(event.id))) return;
     shownFor = event.id;
     const data = await loadBriefData(supabase);
-    renderBrief(slot, data, { heading: "People you might see", kicker: "Before you go", headingLevel: 3 });
+    renderBrief(slot, data, { heading: "People from your network", kicker: "Your private notes", headingLevel: 3 });
   } catch (_) {
     shownFor = null; // optional panel: the event page works without it
   }
