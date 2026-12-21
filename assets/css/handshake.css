@@ -86,6 +86,11 @@
 .hs-qr-title { margin: 0; font-family: var(--nf-display); font-size: 22px; font-weight: 800; color: var(--nf-ink); }
 .hs-qr { display: grid; place-items: center; width: 236px; height: 236px; margin: 20px auto 0; padding: 8px; box-sizing: border-box; border-radius: 12px; background: var(--nf-paper); }
 .hs-qr img, .hs-qr canvas { display: block; }
+/* Only the side showing sets the card's height, so the short profile side
+   doesn't sit in the tall QR side's space. The hidden side fills the same box. */
+.hs-flip-inner { position: relative; }
+.hs-flip[data-side="profile"] .hs-card-back,
+.hs-flip[data-side="qr"] .hs-card-front { position: absolute; inset: 0; overflow: hidden; }
 .hs-card-back .hs-note { max-width: 34ch; }
 .hs-card-back #hsNewCode { margin-top: 8px; }
 
@@ -182,7 +187,7 @@
 .hs-qr-only .hs-flip { margin-bottom: 0; perspective: none; }
 .hs-qr-only .hs-flip-inner { transform: none !important; transition: none; }
 .hs-qr-only .hs-card-front { display: none !important; }
-.hs-qr-only .hs-card-back { transform: none; }
+.hs-qr-only .hs-card-back { transform: none; position: relative !important; inset: auto; overflow: visible; }
 .hs-qr-only .hs-card-back { min-height: 340px; justify-content: center; }
 .hs-qr-only .hs-qr-name { margin: 10px 0 0; font-family: var(--nf-display); font-size: 24px; font-weight: 800; color: var(--nf-ink); overflow-wrap: anywhere; }
 .hs-qr-only .hs-qr { width: min(280px, 76vw); height: min(280px, 76vw); margin-top: 18px; }
