@@ -4,6 +4,15 @@ import fs from 'node:fs';
 const event='11111111-1111-4111-8111-111111111111';
 const profile='22222222-2222-4222-8222-222222222222';
 describe('browser QR routing',()=>{
+ it('accepts the shared QR contract fixture in the browser',()=>{
+  const routes=JSON.parse(fs.readFileSync(new URL('./fixtures/nearify-qr-contract.json',import.meta.url),'utf8'));
+  for(const item of routes){
+   const route=resolveWebQr(item.url);
+   if(item.kind==='invalid') expect(route).toBeNull();
+   else expect(route).not.toBeNull();
+   if(item.kind==='profile') expect(classifyWebQr(item.url,'no-event')).toMatchObject({kind:'profile'});
+  }
+ });
  it('keeps personal and guest links in the browser and preserves their target',()=>{
   const member=new URL(resolveWebQr(`https://nearify.org/join/?event=${event}&profile=${profile}`),'https://nearify.org');
   expect(member.searchParams.get('web')).toBe('1');
