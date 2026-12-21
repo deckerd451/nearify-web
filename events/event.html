@@ -176,13 +176,15 @@
     <!-- Your plan for this event — one cohesive personalized panel. -->
     <section class="section event-section event-plan" id="eventPlanSection" aria-labelledby="eventPlanHeading">
       <div class="section-heading">
-        <h2 id="eventPlanHeading">Make this event useful</h2>
+        <h2 id="eventPlanHeading">Get ready for the event</h2>
+        <p class="event-prep-intro">A little preparation can make the event more useful. Choose a goal, see who’s going, and you’re ready.</p>
       </div>
 
       <div class="event-plan-panel">
         <!-- Your goal -->
         <div class="event-plan-item" id="eventPlanGoalItem">
-          <h3 class="event-plan-item-title">Your goal</h3>
+          <h3 class="event-plan-item-title">1. What would make this event worthwhile?</h3>
+          <p class="event-plan-item-copy">Choose a goal if you have one. You can change it anytime or simply skip this.</p>
 
           <section id="eventIntentSection" class="intent-section" style="display:none;">
             <div class="section-heading">
@@ -233,12 +235,12 @@
 
         <!-- Public, event-specific attendee discovery. Event-specific and consent-based. -->
         <div class="event-plan-item" id="eventPlanPeopleItem">
-          <h3 class="event-plan-item-title" id="eventPlanPeopleTitle">People who joined</h3>
-          <p class="event-plan-item-copy" id="eventPlanPeopleCopy">See profiles of attendees who chose to be discoverable. This is separate from your private notes and connections.</p>
+          <h3 class="event-plan-item-title" id="eventPlanPeopleTitle">2. Who’s going?</h3>
+          <p class="event-plan-item-copy" id="eventPlanPeopleCopy">Browse attendees who have chosen to be discoverable for this event.</p>
 
           <!-- Attendee recommendations — reuses existing data + cards + gate. -->
           <details id="attendeeDiscoverySection" style="display:none;">
-            <summary>See who’s open to being discovered</summary>
+            <summary>Browse attendees</summary>
             <p id="attendeeDiscoverySubhead" class="visually-hidden">See who joined this event and what they're here for.</p>
             <div id="attendeeDiscoveryGrid" class="attendee-discovery-grid"></div>
             <div id="attendeeDiscoveryGate" class="attendee-discovery-gate" style="display:none;">
@@ -247,13 +249,18 @@
           </details>
         </div>
 
-        <!-- Optional private context from the viewer's own relationship history. -->
-        <section class="event-plan-item" id="eventBriefSlot" aria-label="People from your network" hidden></section>
+        <!-- Optional private context stays available, but is not part of the main preparation steps. -->
+        <details class="event-plan-item event-prep-private" id="eventNetworkNotesDisclosure">
+          <summary>Your private network notes (optional)</summary>
+          <p class="event-plan-item-copy">A personal reference from your own saved connections. It does not indicate who will attend.</p>
+          <section id="eventBriefSlot" aria-label="People from your network" hidden></section>
+        </details>
 
         <!-- At the event -->
         <div class="event-plan-item" id="eventPlanAtEventItem">
-          <h3 class="event-plan-item-title">At the event</h3>
-          <p class="event-plan-item-copy">When you meet someone, scan their Nearify QR to save their profile. You can do this in your browser; the iPhone app is optional.</p>
+          <h3 class="event-plan-item-title">3. When you get there</h3>
+          <p class="event-plan-item-copy">Meet someone? Scan their Nearify QR to save their profile and remember to follow up. You can scan in your browser; the iPhone app is optional.</p>
+          <div class="event-plan-action"><a class="btn primary" href="/scan/?web=1">Scan a Nearify QR</a></div>
           <div class="event-plan-action">
             <a
               id="eventTestflightBtn"
