@@ -3,7 +3,7 @@
  * each other. Introductions need both people to say yes.
  * All text is set with textContent; nothing from a card is parsed as HTML.
  */
-import * as P from "./protocol.js?v=20261212-public-card1";
+import * as P from "./protocol.js?v=20261221-qrprivacy1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
@@ -303,8 +303,21 @@ function newInvite() {
   renderQr();
 }
 
+// Invites stop working after INVITE_MINUTES. Swap in a fresh code a few
+// minutes early so a QR left on screen never shows one that has expired.
+const REFRESH_INVITE_MS = (P.INVITE_MINUTES - 5) * 60000;
+
+function inviteIsStale(now = Date.now()) {
+  const latest = state?.invites?.[state.invites.length - 1];
+  return !latest || now - latest.createdAt > REFRESH_INVITE_MS;
+}
+
 async function poll() {
   clearTimeout(timer);
+  if (state?.me && !document.hidden && !busy && inviteLink && inviteIsStale()) {
+    newInvite();
+    await saveState(state).catch(() => {});
+  }
   if (state?.me && !document.hidden && !busy) {
     try {
       if (await P.check(state, mailbox)) { await saveState(state); say(""); render(); }

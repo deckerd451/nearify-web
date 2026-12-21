@@ -100,6 +100,12 @@ async function sendTo(state, mailbox, pub, message) {
   await mailbox.post(await inboxId(secret, pub), await seal(secret, "link", message));
 }
 
+/** The card someone may see before they have said yes: no permanent profile link. */
+function beforeYes(card) {
+  const { profile_url: _later, ...rest } = card;
+  return rest;
+}
+
 /** Make a new invite to show as a QR code. Returns the link. */
 export function createInvite(state, origin, now = Date.now()) {
   const r = randomId();
@@ -107,7 +113,8 @@ export function createInvite(state, origin, now = Date.now()) {
   const params = new URLSearchParams({ v: "1", k: state.me.pub, r, n: state.me.card.name });
   if (state.me.card.building) params.set("b", state.me.card.building);
   if (state.me.card.avatar_url) params.set("a", state.me.card.avatar_url);
-  if (state.me.card.profile_url) params.set("u", state.me.card.profile_url);
+  // The permanent profile link is never put in the QR, which anyone nearby can
+  // photograph. It is sent sealed, only once both people have said yes.
   return `${origin}/handshake/#${params}`;
 }
 
@@ -125,7 +132,7 @@ export async function answerInvite(state, mailbox, invite, now = Date.now()) {
   if (invite.pub === state.me.pub) throw new Error("That's your own card.");
   const existing = state.people[invite.pub];
   if (existing?.status === "connected") return existing;
-  await mailbox.post(invite.r, await sealTo(invite.pub, { pub: state.me.pub, card: state.me.card }));
+  await mailbox.post(invite.r, await sealTo(invite.pub, { pub: state.me.pub, card: beforeYes(state.me.card) }));
   state.people[invite.pub] = { card: invite.card, status: "sent", since: now };
   return state.people[invite.pub];
 }
@@ -133,7 +140,7 @@ export async function answerInvite(state, mailbox, invite, now = Date.now()) {
 export async function acceptRequest(state, mailbox, pub, now = Date.now()) {
   const person = state.people[pub];
   if (person?.status !== "request") return;
-  await sendTo(state, mailbox, pub, withReach({ t: "accept" }, state));
+  await sendTo(state, mailbox, pub, withReach({ t: "accept", card: state.me.card }, state));
   state.people[pub] = { card: person.card, status: "connected", since: now };
 }
 
@@ -196,8 +203,8 @@ async function applyRequest(state, mailbox, payload, now) {
   if (existing?.status === "connected") return false;
   if (existing?.status === "sent") {
     // We scanned each other's cards: both of us already said yes.
-    await sendTo(state, mailbox, msg.pub, withReach({ t: "accept" }, state));
-    state.people[msg.pub] = { card: existing.card, status: "connected", since: now };
+    await sendTo(state, mailbox, msg.pub, withReach({ t: "accept", card: state.me.card }, state));
+    state.people[msg.pub] = { card, status: "connected", since: now };
     return true;
   }
   state.people[msg.pub] = { card, status: "request", since: now };
@@ -215,16 +222,28 @@ async function applyLink(state, mailbox, pub, payload, now) {
     return true;
   }
   if (msg?.t === "accept" && person.status === "sent") {
-    state.people[pub] = connectedPerson(person, msg, now);
+    // Their full card (with any profile link) arrives with their yes.
+    // Older clients send no card; keep the one from the QR then.
+    const card = cleanCard(msg.card);
+    state.people[pub] = connectedPerson(card ? { ...person, card } : person, msg, now);
     if (state.me.reach) await sendTo(state, mailbox, pub, { t: "reach", reach: state.me.reach });
+    if (state.me.card.profile_url) await sendTo(state, mailbox, pub, { t: "card", card: state.me.card });
     return true;
   }
   if ((msg?.t === "reach" || msg?.t === "accept") && person.status === "connected") {
+    // When two people scan each other, both are already connected by the time
+    // the other's yes arrives; take the full card it carries.
+    const card = msg.t === "accept" ? cleanCard(msg.card) : null;
+    const cardChanged = !!card && JSON.stringify(card) !== JSON.stringify(person.card);
     const reach = cleanReach(msg.reach);
-    if (msg.t === "accept" && !reach) return false;
-    if (reach === (person.reach || "")) return false;
-    const { reach: _old, ...rest } = person;
-    state.people[pub] = reach ? { ...rest, reach } : rest;
+    const reachChanged = !(msg.t === "accept" && !reach) && reach !== (person.reach || "");
+    if (!cardChanged && !reachChanged) return false;
+    let next = cardChanged ? { ...person, card } : person;
+    if (reachChanged) {
+      const { reach: _old, ...rest } = next;
+      next = reach ? { ...rest, reach } : rest;
+    }
+    state.people[pub] = next;
     return true;
   }
   if (msg?.t === "intro-accept") {

@@ -124,7 +124,7 @@
 }
 
 
-/* A signed-in member's permanent cross-platform profile QR. */
+/* "Your Nearify QR" (a short-lived invite) and, for signed-in members, an opt-in permanent public profile QR. */
 .people-profile-qr {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -146,3 +146,8 @@
 .people-profile-qr-panel a { color: #d0c7ff; font-weight: 650; }
 .people-profile-qr-panel #peopleQrStatus { margin: 0; font-size: 13px; }
 @media(max-width:640px) { .people-profile-qr { grid-template-columns: 1fr; padding: 18px; } .people-profile-qr-panel { justify-self: center; } }
+.people-profile-qr-copy > .people-card-primary { display: inline-flex; min-height: 42px; }
+.people-public-qr { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(197,184,255,.18); }
+.people-public-qr[hidden] { display: none; }
+.people-public-qr summary { cursor: pointer; color: #d0c7ff; font-weight: 650; }
+.people-public-qr p { margin: 10px 0 12px; font-size: 14px; }
