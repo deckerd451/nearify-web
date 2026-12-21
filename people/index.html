@@ -35,6 +35,19 @@
     <h1>Your people</h1>
     <p class="people-intro">The people you met and chose to remember.</p>
 
+    <section class="people-profile-qr" id="peopleProfileQr" hidden aria-labelledby="peopleQrHeading">
+      <div class="people-profile-qr-copy">
+        <h2 id="peopleQrHeading">Your Nearify QR</h2>
+        <p>Let someone scan this to open your Nearify profile. The same QR works on web and iOS.</p>
+        <button class="people-card-primary" id="peopleShowQr" type="button">Show my QR</button>
+      </div>
+      <div class="people-profile-qr-panel" id="peopleQrPanel" hidden>
+        <div id="peopleQrCode" class="people-profile-qr-code" aria-label="Your permanent Nearify profile QR code"></div>
+        <a id="peopleQrProfileLink" href="#" target="_blank" rel="noopener noreferrer">Open my profile</a>
+        <p id="peopleQrStatus" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
     <a class="people-group" href="/connections/">
       <h2>People you've met</h2>
       <p>Revisit the people you saved and the context of where you met.</p>
@@ -61,6 +74,8 @@
     <nav class="footer-links"><a href="../events/index.html">Events</a><a href="../vision.html">Vision</a><a href="https://nearify.org/privacy.html">Privacy</a><a href="https://nearify.org/terms.html">Terms</a><a href="https://nearify.org/support.html">Support</a><a href="mailto:hello@nearify.org">Contact</a></nav>
     <p>© 2026 Nearify</p>
   </footer>
+  <script src="../assets/js/vendor/qrcode.min.js" defer></script>
+  <script type="module" src="../assets/js/peopleProfileQr.js?v=20261221-profileqr1"></script>
   <script type="module" src="../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
 </body>
 </html>
