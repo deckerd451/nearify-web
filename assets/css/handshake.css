@@ -208,3 +208,8 @@
 .hs-vault-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
 .hs-check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; line-height: 1.4; cursor: pointer; }
 .hs-check input { margin-top: 3px; flex: none; }
+
+/* Make Standard */
+.hs-standard { margin-top: 10px; }
+.hs-standard .hs-note { margin: 6px 0; }
+.hs-standard-ask { font-weight: 600; }

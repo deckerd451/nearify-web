@@ -263,6 +263,9 @@ async function applyLink(state, mailbox, pub, payload, now) {
   if (typeof msg?.t === "string" && msg.t.startsWith("ask")) {
     return person.status === "connected" ? applyAsk(state, mailbox, pub, msg, now) : false;
   }
+  if (typeof msg?.t === "string" && msg.t.startsWith("upgrade-")) {
+    return person.status === "connected" ? applyUpgrade(state, pub, msg, now) : false;
+  }
   if (msg?.t === "intro" && person.status === "connected") {
     const card = cleanCard(msg.card);
     if (!PUB_PATTERN.test(msg.pub || "") || !card || msg.pub === state.me.pub || msg.pub === pub) return false;
@@ -429,4 +432,87 @@ export function importSaved(state, people, now = Date.now()) {
     } catch (_) { /* a row without a name is skipped */ }
   }
   return moved;
+}
+
+// ── Make Standard: Private → account connection ─────────────────────────────
+//
+// docs/PRIVATE_CONNECTIONS_DESIGN.md §7. Both people must agree, and the
+// server learns the connection only after both have:
+//   1. A asks:     sealed { t: "upgrade-ask", profile: A's profile id }
+//   2. B says yes: B requests an account connection to A (pending), then
+//                  sealed { t: "upgrade-yes", profile: B's profile id }
+//   3. A accepts B's pending request (only the recipient can), then
+//                  sealed { t: "upgrade-done" }
+// Saying no sends nothing. Profile ids only ever travel sealed, after an ask.
+// The private link stays: asks and introductions keep working.
+//
+// person.upgrade.state:
+//   asked          I asked; waiting for their yes
+//   asked-you      they asked me
+//   waiting        I said yes and requested; waiting for them to accept
+//   accept-needed  they said yes; I accept their request
+// person.standard = their profile id, once the account connection exists.
+
+export const PROFILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UPGRADE_DAYS = 14;
+
+function setUpgrade(state, pub, upgrade, now, extra = {}) {
+  const { upgrade: _old, ...rest } = state.people[pub];
+  state.people[pub] = { ...rest, ...extra, ...(upgrade ? { upgrade: { ...upgrade, at: now } } : {}), updatedAt: now };
+}
+
+/** Ask someone I'm privately connected with to connect our Nearify accounts. */
+export async function askUpgrade(state, mailbox, pub, myProfileId, now = Date.now()) {
+  const person = state.people[pub];
+  if (person?.status !== "connected" || person.standard) return;
+  if (!PROFILE_ID.test(myProfileId || "")) throw new Error("Sign in to connect accounts.");
+  await sendTo(state, mailbox, pub, { t: "upgrade-ask", profile: myProfileId });
+  setUpgrade(state, pub, { state: "asked" }, now);
+}
+
+/** They asked; I said yes and have already requested the account connection. */
+export async function answerUpgrade(state, mailbox, pub, myProfileId, now = Date.now()) {
+  const person = state.people[pub];
+  if (person?.upgrade?.state !== "asked-you") return;
+  if (!PROFILE_ID.test(myProfileId || "")) throw new Error("Sign in to connect accounts.");
+  await sendTo(state, mailbox, pub, { t: "upgrade-yes", profile: myProfileId });
+  setUpgrade(state, pub, { state: "waiting", profile: person.upgrade.profile }, now);
+}
+
+/** Say no, or cancel my own ask. Nothing is sent. */
+export function dropUpgrade(state, pub, now = Date.now()) {
+  if (state.people[pub]?.upgrade) setUpgrade(state, pub, null, now);
+}
+
+/** They said yes and I've accepted their request: we're connected on Nearify too. */
+export async function completeUpgrade(state, mailbox, pub, now = Date.now()) {
+  const person = state.people[pub];
+  if (person?.upgrade?.state !== "accept-needed") return;
+  await sendTo(state, mailbox, pub, { t: "upgrade-done" });
+  setUpgrade(state, pub, null, now, { standard: person.upgrade.profile });
+}
+
+function applyUpgrade(state, pub, msg, now) {
+  const person = state.people[pub];
+  const fresh = person.upgrade && now - (person.upgrade.at || 0) < UPGRADE_DAYS * 86400000;
+  if (msg.t === "upgrade-ask") {
+    if (person.standard || !PROFILE_ID.test(msg.profile || "")) return false;
+    // If we both asked at once, show theirs: answering it completes the flow,
+    // and their yes to mine is still accepted below.
+    setUpgrade(state, pub, { state: "asked-you", profile: msg.profile, mineToo: person.upgrade?.state === "asked" && fresh }, now);
+    return true;
+  }
+  if (msg.t === "upgrade-yes") {
+    // "waiting": we both said yes at once; finishing their side completes it.
+    const ok = person.upgrade?.state === "asked" || person.upgrade?.state === "waiting" || person.upgrade?.mineToo;
+    if (!ok || !fresh || !PROFILE_ID.test(msg.profile || "")) return false;
+    setUpgrade(state, pub, { state: "accept-needed", profile: msg.profile }, now);
+    return true;
+  }
+  if (msg.t === "upgrade-done") {
+    if (person.upgrade?.state !== "waiting") return false;
+    setUpgrade(state, pub, null, now, { standard: person.upgrade.profile });
+    return true;
+  }
+  return false;
 }

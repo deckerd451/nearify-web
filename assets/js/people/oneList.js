@@ -34,7 +34,8 @@ export function directPeople(ownId, acceptedEdges = [], blockedEdges = [], profi
 }
 
 const PRIVATE_STATUS = {
-  connected: (p) => (p.via?.name ? `Introduced by ${p.via.name}` : "Met in person"),
+  connected: (p) => (p.upgrade?.state === "asked-you" ? "Wants to connect your Nearify accounts"
+    : p.via?.name ? `Introduced by ${p.via.name}` : "Met in person"),
   request: () => "Wants to connect with you",
   offered: (p) => (p.via?.name ? `${p.via.name} wants to introduce you` : "Introduction waiting"),
   sent: () => "Waiting for them to say yes",
@@ -53,8 +54,9 @@ export function privatePeople(state) {
       name: p.card.name,
       avatar_url: /^https:\/\//.test(p.card.avatar_url || "") ? p.card.avatar_url : null,
       meta: describe(p),
-      needsYou: p.status === "request" || p.status === "offered",
-      when: time(p.since),
+      needsYou: p.status === "request" || p.status === "offered" || p.upgrade?.state === "asked-you",
+      standardProfile: p.standard || null,
+      when: time(p.updatedAt ?? p.since),
     });
   }
   for (const [id, n] of Object.entries(state.notes || {})) {
@@ -91,7 +93,11 @@ export function mergePeople({ standard = [], direct = [], privateRows = [] }) {
     byProfile.set(d.profile_id, entry);
     entries.push(entry);
   }
-  for (const row of privateRows) entries.push({ kind: "private", row, when: row.when });
+  for (const row of privateRows) {
+    // Made Standard: the account connection already shows them once.
+    if (row.standardProfile && byProfile.has(row.standardProfile)) continue;
+    entries.push({ kind: "private", row, when: row.when });
+  }
   return entries.sort((a, b) => {
     const waiting = Number(Boolean(b.row?.needsYou)) - Number(Boolean(a.row?.needsYou));
     return waiting || b.when - a.when;
