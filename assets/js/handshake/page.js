@@ -101,7 +101,6 @@ async function setUpVault() {
     const { code, passkeyAdded } = await vault.setUp(state, { addPasskey, userName: state.me.card.name });
     vaultCode = { code, passkeyAdded };
     vaultStatus = { kind: "linked", syncedAt: Date.now() };
-    count("vault_made");
     say("");
   } catch (err) {
     say(err.message || "Couldn't keep your people with your account.");
