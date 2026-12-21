@@ -52,7 +52,7 @@ describe('browser QR routing',()=>{
   const association=JSON.parse(fs.readFileSync(new URL('../.well-known/apple-app-site-association',import.meta.url),'utf8'));
   expect(JSON.parse(fs.readFileSync(new URL('../apple-app-site-association',import.meta.url),'utf8'))).toEqual(association);
   const rules=association.applinks.details[0].components;
-  for(const path of ['/join/*','/events/*','/profile/*']){
+  for(const path of ['/join/*','/events/*','/profile/*','/p/*']){
    const exclusion=rules.findIndex(rule=>rule['/']===path&&rule.exclude);
    const app=rules.findIndex(rule=>rule['/']===path&&!rule.exclude);
    expect(exclusion).toBeGreaterThanOrEqual(0);
@@ -108,3 +108,46 @@ describe('Your people (Handshakes) codes in the Scan QR button', () => {
     expect(resolveWebQr(bad)).toBeNull();
   });
 });
+
+describe('web cards with optional fields', () => {
+  const k = 'A'.repeat(87), r = 'b'.repeat(43);
+  it('accepts a card with a building and photo, passing them on', () => {
+    const url = `https://nearify.org/handshake/#v=1&k=${k}&r=${r}&n=Descartes&b=Innovation+Hub&a=${encodeURIComponent('https://cdn.example.org/d.jpg')}`;
+    const route = resolveWebQr(url);
+    expect(route).not.toBeNull();
+    const p = new URLSearchParams(route.split('#')[1]);
+    expect(p.get('b')).toBe('Innovation Hub');
+    expect(p.get('a')).toBe('https://cdn.example.org/d.jpg');
+  });
+  it('accepts older cards that still carry a profile link, but drops it', () => {
+    const url = `https://nearify.org/handshake/#v=1&k=${k}&r=${r}&n=Descartes&u=${encodeURIComponent('https://nearify.org/profile/abc/')}`;
+    const route = resolveWebQr(url);
+    expect(route).not.toBeNull();
+    expect(route).not.toContain('profile');
+  });
+  it('drops unsafe photo links', () => {
+    const url = `https://nearify.org/handshake/#v=1&k=${k}&r=${r}&n=Descartes&a=${encodeURIComponent('javascript:alert(1)')}`;
+    expect(new URLSearchParams(resolveWebQr(url).split('#')[1]).has('a')).toBe(false);
+  });
+});
+
+describe('short-lived profile QR codes', () => {
+  const code = '0123456789abcdef0123456789abcdef';
+  it('routes /p/<code>/ to the profile page resolver', () => {
+    expect(resolveWebQr(`https://nearify.org/p/${code}/`)).toBe(`/p/${code}/`);
+    expect(resolveWebQr(`https://www.nearify.org/p/${code}`)).toBe(`/p/${code}/`);
+    expect(classifyWebQr(`https://nearify.org/p/${code}/`, 'x')).toEqual({ kind: 'profile_code', value: code, route: `/p/${code}/` });
+  });
+  it.each([
+    `http://nearify.org/p/${code}/`,
+    `https://evil.example/p/${code}/`,
+    `https://nearify.org/p/${code}/?x=1`,
+    `https://nearify.org/p/${code}/#x`,
+    `https://nearify.org/p/${code.toUpperCase()}/`,
+    `https://nearify.org/p/short/`,
+    `https://nearify.org/p/${code}/extra`,
+  ])('rejects %s', (bad) => {
+    expect(resolveWebQr(bad)).toBeNull();
+  });
+});
+

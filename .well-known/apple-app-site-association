@@ -32,6 +32,14 @@
             "comment": "Keep explicitly requested profile web pages in the browser"
           },
           {
+            "/": "/p/*",
+            "?": {
+              "web": "1"
+            },
+            "exclude": true,
+            "comment": "Keep explicitly requested short-lived profile pages in the browser"
+          },
+          {
             "/": "/join/*",
             "comment": "Default join URLs may open Nearify iOS"
           },
@@ -42,6 +50,10 @@
           {
             "/": "/profile/*",
             "comment": "Preserve existing profile app links"
+          },
+          {
+            "/": "/p/*",
+            "comment": "Short-lived profile QR codes may open Nearify iOS"
           }
         ]
       }
