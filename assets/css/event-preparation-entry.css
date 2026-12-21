@@ -43,3 +43,19 @@
 .event-page #eventIntentDisplay .intent-display-label { display: none; }
 .event-page #eventIntentDisplayValue { color: #e0d4ff; }
 .event-page #eventIntentStatus:empty { display: none; }
+
+
+/* Focused event preparation: three clear steps, with personal history secondary. */
+.event-page .event-prep-intro{max-width:620px;margin:8px auto 0;color:var(--color-text-secondary);line-height:1.55}
+.event-page .event-plan-panel{gap:18px}
+.event-page .event-plan-item+.event-plan-item{padding-top:18px}
+.event-page .event-plan .intent-section{margin-top:8px}
+.event-page .event-plan .intent-grid{margin:12px 0 4px}
+.event-page .event-prep-private{border-top:1px solid var(--color-border-subtle);padding-top:14px}
+.event-page .event-prep-private>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--color-text-secondary);font-size:14px;font-weight:600}
+.event-page #eventNetworkNotesDisclosure{display:none}
+.event-page #eventNetworkNotesDisclosure:has(#eventBriefSlot:not([hidden])){display:block}
+.event-page #eventBriefSlot{margin-top:12px}
+.event-page #eventPlanAtEventItem .event-plan-action{margin-top:12px}
+.event-page #eventPlanAtEventItem .event-plan-action>.btn{width:auto}
+@media(max-width:560px){.event-page .event-prep-intro{text-align:left}.event-page #eventPlanAtEventItem .event-plan-action>.btn{width:100%;justify-content:center}}
