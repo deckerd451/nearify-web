@@ -180,9 +180,6 @@
       </div>
 
       <div class="event-plan-panel">
-        <!-- People you might see: your own notes, shown once you join -->
-        <section class="event-plan-item" id="eventBriefSlot" aria-label="People you might see" hidden></section>
-
         <!-- Your goal -->
         <div class="event-plan-item" id="eventPlanGoalItem">
           <h3 class="event-plan-item-title">Your goal</h3>
@@ -234,7 +231,7 @@
           </section>
         </div>
 
-        <!-- Public, event-specific attendee discovery. Separate from the viewer's private relationship notes above. -->
+        <!-- Public, event-specific attendee discovery. Event-specific and consent-based. -->
         <div class="event-plan-item" id="eventPlanPeopleItem">
           <h3 class="event-plan-item-title" id="eventPlanPeopleTitle">People who joined</h3>
           <p class="event-plan-item-copy" id="eventPlanPeopleCopy">See profiles of attendees who chose to be discoverable. This is separate from your private notes and connections.</p>
@@ -249,6 +246,9 @@
             </div>
           </details>
         </div>
+
+        <!-- Optional private context from the viewer's own relationship history. -->
+        <section class="event-plan-item" id="eventBriefSlot" aria-label="People from your network" hidden></section>
 
         <!-- At the event -->
         <div class="event-plan-item" id="eventPlanAtEventItem">
