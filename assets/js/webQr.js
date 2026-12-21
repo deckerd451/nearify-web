@@ -32,6 +32,10 @@ export function resolveWebQr(value) {
       if (profile) clean.set('profile',profile);
       return '/join/?' + clean;
     }
+    const profilePath = url.pathname.match(/^\/profile\/([^/?#]+)\/?$/);
+    if (profilePath && UUID.test(profilePath[1]) && !url.search) {
+      return `/profile/${profilePath[1]}/`;
+    }
     if (url.pathname === '/events/event.html') {
       const id = url.searchParams.get('id');
       const slug = url.searchParams.get('slug');
@@ -49,6 +53,8 @@ export function classifyWebQr(value, currentEventId) {
   if (!route) return {kind:'invalid'};
   if (route.startsWith('/handshake/')) return {kind:'handshake',route};
   const url = new URL(route, 'https://nearify.org');
+  const profilePath = url.pathname.match(/^\/profile\/([0-9a-f-]{36})\/$/i);
+  if (profilePath && UUID.test(profilePath[1])) return {kind:'profile',value:profilePath[1],route};
   const eventId = url.searchParams.get('event');
   const guest = url.searchParams.get('guest');
   const profile = url.searchParams.get('profile');
