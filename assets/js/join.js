@@ -37,6 +37,7 @@ import { classifyWebQr } from "./webQr.js?v=20261106-eventscope1";
 import { trackGuestFunnel } from "./guestFunnel.js";
 import { buildGuestRecap } from "./guestRecap.js?v=20261118-recap1";
 import { fetchProfileCard, renderCardFacts } from "./profileCard.js?v=20261118-card1";
+import { readSavedGuestIntent } from "./guestIntent.js";
 
 const els = {
   joinKicker: document.getElementById("joinKicker"),
@@ -1015,21 +1016,18 @@ function showGuestForm() {
   hide(document.getElementById("guestJoinCta"));
   hide(document.getElementById("guestJoinedState"));
   setGuestView("join");
-  try {
-    const eventId = new URLSearchParams(window.location.search).get("event");
-    const eventSaved = eventId ? localStorage.getItem(`intent_primary:${eventId}`) : null;
-    const saved = eventSaved || localStorage.getItem("intent_primary");
-    const goal = [...document.querySelectorAll('input[name="guestGoal"]')].find((input) => input.value === saved);
-    if (goal) {
-      goal.checked = true;
-      const extra = goal.closest("details.guest-more-goals");
-      if (extra) extra.open = true;
-      if (goal.value !== "meet_people") {
-        const optional = document.getElementById("guestGoalOptional");
-        if (optional) optional.open = true;
-      }
+  const eventId = new URLSearchParams(window.location.search).get("event");
+  const saved = readSavedGuestIntent(localStorage, eventId);
+  const goal = [...document.querySelectorAll('input[name="guestGoal"]')].find((input) => input.value === saved);
+  if (goal) {
+    goal.checked = true;
+    const extra = goal.closest("details.guest-more-goals");
+    if (extra) extra.open = true;
+    if (goal.value !== "meet_people") {
+      const optional = document.getElementById("guestGoalOptional");
+      if (optional) optional.open = true;
     }
-  } catch (_) {}
+  }
 }
 
 function saveGhostFlatKeys(ghost) {
