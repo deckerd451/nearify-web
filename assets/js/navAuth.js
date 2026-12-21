@@ -120,12 +120,8 @@ function buildPill(profile, email) {
   emailEl.textContent = email || "";
   dropdown.appendChild(emailEl);
 
-  const peopleLink = document.createElement("a");
-  peopleLink.href = "/people/";
-  peopleLink.textContent = "People";
-  peopleLink.className = "nav-dropdown-delete";
-  peopleLink.setAttribute("role", "menuitem");
-  dropdown.appendChild(peopleLink);
+  // People is already a primary navigation destination; keep the account
+  // menu focused on account-specific actions and avoid a duplicate entry.
 
   const cardLink = document.createElement("a");
   cardLink.href = "/card/";
