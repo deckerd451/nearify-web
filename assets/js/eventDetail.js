@@ -43,17 +43,16 @@ import { fetchIsAdmin } from "./adminAccess.js";
 import { loadOrganizerInsights } from "./organizerInsights.js";
 import { renderShareButton, buildEventShareUrl, buildEventShareText } from "./share.js?v=20261118-brief1";
 import { VALID_INTENTS, INTENT_LABELS } from "./constants/intents.js?v=20261114-prepare1";
+import { getGuestIntentStorageKey } from "./guestIntent.js";
 import {
   CONNECTION_STATE,
   performSave,
   buildConnectionStateMap,
 } from "./connectionState.js";
 
-const INTENT_STORAGE_KEY = "intent_primary";
-
 // Guest preparation is browser-local, but each event needs its own saved goal.
 function intentStorageKey(eventId = currentEvent?.id) {
-  return eventId ? `${INTENT_STORAGE_KEY}:${eventId}` : INTENT_STORAGE_KEY;
+  return getGuestIntentStorageKey(eventId);
 }
 const ATTENDEE_AUTH_KEY = "nearify_attendee_auth_return";
 const ATTENDEE_JOIN_KEY = "nearify_attendee_join_pending";
