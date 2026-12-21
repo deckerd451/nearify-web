@@ -58,5 +58,10 @@
         ]
       }
     ]
+  },
+  "webcredentials": {
+    "apps": [
+      "PTL2479GGC.com.douglashamilton.beacon2"
+    ]
   }
 }
