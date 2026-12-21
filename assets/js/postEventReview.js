@@ -16,12 +16,9 @@ export function mountPostEventReview(){
    if(!review)return;
    if(reviewId!==review.event_id){if(reviewId!==null)expanded=false;reviewId=review.event_id;}
    root.append(el('h2','Keep the context from '+review.event_name),el('p',review.count+' saved people linked to this event. Notes are optional; QR saves do not confirm attendance.'));
-   const list=el('ul');list.hidden=!expanded;
-   for(const person of review.people){
-    const item=el('li');const a=el('a',person.name||'Nearify member');a.href='/profile.html?id='+encodeURIComponent(person.profile_id)+'&from=connections#profileFollowUp';item.append(a,el('span',person.has_context?' — review private context':' — add a private note if useful'));list.append(item);
-   }
-   const open=el('button',expanded?'Hide people':'Review saved people');open.type='button';open.className='btn secondary';
-   open.onclick=()=>{expanded=!expanded;list.hidden=!expanded;open.textContent=expanded?'Hide people':'Review saved people';open.setAttribute('aria-expanded',String(expanded));};open.setAttribute('aria-expanded',String(expanded));root.append(open,list);
+   // The People list below is the canonical list of saved people. Avoid
+   // rendering a second copy here; this prompt only explains the event review.
+   root.append(el('p','Review the people below. Open a profile to revisit any private context or continue the conversation.'));
    const status=el('p');status.setAttribute('role','status');
    for(const [action,label] of [['later','Later — hide for a day'],['done','Done reviewing']]){
     const button=el('button',label);button.type='button';button.className='btn secondary';
