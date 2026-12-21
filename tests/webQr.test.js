@@ -151,3 +151,13 @@ describe('short-lived profile QR codes', () => {
   });
 });
 
+
+describe('passkeys in the iOS app', () => {
+  it('lets Nearify iOS use nearify.org passkeys (webcredentials) in both association files', async () => {
+    const fs = await import('node:fs');
+    for (const file of ['../apple-app-site-association', '../.well-known/apple-app-site-association']) {
+      const aasa = JSON.parse(fs.readFileSync(new URL(file, import.meta.url), 'utf8'));
+      expect(aasa.webcredentials.apps).toEqual(aasa.applinks.details[0].appIDs);
+    }
+  });
+});
