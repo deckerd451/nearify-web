@@ -144,8 +144,10 @@ export async function acceptRequest(state, mailbox, pub, now = Date.now()) {
   state.people[pub] = { card: person.card, status: "connected", since: now };
 }
 
-export function forget(state, pub) {
+export function forget(state, pub, now = Date.now()) {
   delete state.people[pub];
+  // Remembered so a copy on another device can't bring them back (vault.js).
+  (state.tombstones ||= {})["p:" + pub] = now;
 }
 
 /** Introduce two people I'm connected to. Each decides on their own. */
@@ -411,8 +413,9 @@ export function addNote(state, fields, now = Date.now()) {
   return id;
 }
 
-export function removeNote(state, id) {
+export function removeNote(state, id, now = Date.now()) {
   delete state.notes?.[id];
+  (state.tombstones ||= {})["n:" + id] = now;
 }
 
 /** Moves people saved with the old "Save someone" page into notes. Returns how many. */
