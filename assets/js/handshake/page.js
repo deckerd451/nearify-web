@@ -145,6 +145,17 @@ function renderVault() {
   const info = $("hsVaultInfo");
   if (!top || !info) return;
   const kind = vaultStatus?.kind;
+  if (accountChecked && !account) {
+    // Signed out: keeping people with an account needs one. Offer every way in.
+    top.hidden = true;
+    top.dataset.view = "";
+    info.hidden = false;
+    info.replaceChildren(
+      el("summary", { text: "Keep with your account" }),
+      el("p", { class: "hs-note", text: "Sign in to keep your people with your Nearify account, sealed so only you can open them. Use the same way you sign in on the app." }),
+      el("div", { class: "hs-actions" }, el("a", { class: "hs-btn", href: "/signin/?next=/handshake/", text: "Sign in" })));
+    return;
+  }
   info.hidden = !vault || !vaultStatus;
   if (!vault || !vaultStatus) { top.hidden = true; top.dataset.view = ""; return; }
 
@@ -658,6 +669,7 @@ function readInvite() {
 }
 
 let account = null;
+let accountChecked = false; // true once we know whether someone is signed in
 let accountProfile = null;
 
 /** Brings people from the old "Save someone" page in this browser into Handshakes. */
@@ -796,6 +808,8 @@ async function start() {
   }
   poll();
   account = await connectAccount();
+  accountChecked = true;
+  renderVault();
   if (account) {
     if (account.userId && account.rpc) {
       vault = createVaultSync({ rpc: account.rpc, local: vaultLink, passkey: browserPasskey, userId: account.userId });
