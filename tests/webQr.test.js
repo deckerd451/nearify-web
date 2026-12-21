@@ -12,6 +12,13 @@ describe('browser QR routing',()=>{
   expect(guest.searchParams.get('guest')).toBe('a'.repeat(64));
   expect(guest.searchParams.get('web')).toBe('1');
  });
+ it('opens persistent profile QR links without requiring event context',()=>{
+  const url=`https://nearify.org/profile/${profile}/`;
+  expect(resolveWebQr(url)).toBe(`/profile/${profile}/`);
+  expect(classifyWebQr(url, event)).toEqual({kind:'profile',value:profile,route:`/profile/${profile}/`});
+  expect(resolveWebQr(`https://nearify.org/profile/not-a-uuid/`)).toBeNull();
+  expect(resolveWebQr(`https://nearify.org/profile/${profile}/?token=secret`)).toBeNull();
+ });
  it('converts the supported legacy event scheme to a web route',()=>{
   expect(resolveWebQr(`beacon://event/${event}`)).toBe(`/join/?event=${event}&web=1`);
  });
