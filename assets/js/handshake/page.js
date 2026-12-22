@@ -9,9 +9,10 @@ import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
 import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261221-standard1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
-import { createVaultSync } from "./vaultSync.js?v=20261221-vault1";
+import { createVaultSync } from "./vaultSync.js?v=20261221-keep1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
-import { exportState, importState, mergeContent } from "./vault.js?v=20261221-vault1";
+import { exportState, importState, mergeContent, normalizeRecoveryCode } from "./vault.js?v=20261221-vault1";
+import { codeMatches, lossWarning } from "./recovery.js?v=20261221-keep1";
 
 const $ = (id) => document.getElementById(id);
 let state;
@@ -92,6 +93,52 @@ async function refreshVault() {
 const OFFER_DISMISSED = "nearify-vault-offer-dismissed";
 const offerDismissed = () => { try { return localStorage.getItem(OFFER_DISMISSED) === "1"; } catch (_) { return false; } };
 
+// ── Not losing your people (docs/PRIVATE_CONNECTIONS_DESIGN.md) ──────────────
+let passkeysHere = false;
+browserPasskey.maybeSupported().then((ok) => { passkeysHere = Boolean(ok); renderVault(); }).catch(() => {});
+
+function downloadCode(code) {
+  const text = `Nearify recovery code for private connections\n\n${code}\n\nKeep this safe. Nearify can't see it or reset it.\nUse it at https://nearify.org/handshake/ to open your private connections on a new device.\n`;
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const a = el("a", { href: url, download: "nearify-recovery-code.txt" });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  say("Downloaded. Keep the file somewhere you'll find it, like your password manager or cloud drive.");
+}
+
+/** Linked here but only the code opens it elsewhere: add a passkey (needs the code once on the web). */
+function addPasskeyForm() {
+  if (!passkeysHere) return [];
+  const input = el("input", { class: "hs-input hs-vault-input", id: "hsAddPasskeyCode", type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" });
+  const form = el("form", { method: "dialog", novalidate: true, on: { submit: (e) => { e.preventDefault(); addPasskey(input.value); } } },
+    el("p", { class: "hs-note", text: "Add a passkey (Face ID, Touch ID or Windows Hello). Then devices that share your passwords open your people without the recovery code. Enter your code once to add it." }),
+    el("label", { class: "hs-label", for: "hsAddPasskeyCode", text: "Recovery code" }),
+    input,
+    el("div", { class: "hs-actions" }, el("button", { type: "submit", class: "hs-btn hs-btn-primary", text: "Add a passkey" })));
+  return [form];
+}
+
+async function addPasskey(code) {
+  if (busy || !vault) return;
+  if (!normalizeRecoveryCode(code)) return say("Check the recovery code and try again.");
+  busy = true;
+  say("Adding a passkey…");
+  try {
+    const result = await vault.unlock(state, { code }, { addPasskey: true, userName: state?.me?.card?.name || accountProfile?.name || "" });
+    state = result.state;
+    await persist();
+    vaultStatus = await vault.status();
+    say(result.passkeyAdded ? "Passkey added. Devices that share your passwords can now open your people without the code." : "No passkey was added. Your recovery code still works.");
+  } catch (err) {
+    say(err.message || "Couldn't add a passkey.");
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
 async function setUpVault() {
   if (busy || !vault || !state?.me) return;
   busy = true;
@@ -169,19 +216,21 @@ function renderVault() {
   top.hidden = true;
   if (vaultCode) {
     const codeBox = el("p", { class: "hs-vault-code", text: vaultCode.code });
-    const saved = el("input", { type: "checkbox", id: "hsVaultSaved" });
+    const typed = el("input", { class: "hs-input hs-vault-input", id: "hsVaultTypeBack", type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" });
     const done = el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Done", disabled: true, on: { click: () => { vaultCode = null; renderVault(); say("Your people are kept with your account, sealed."); } } });
-    saved.addEventListener("change", () => { done.disabled = !saved.checked; });
+    typed.addEventListener("input", () => { done.disabled = !codeMatches(typed.value, vaultCode.code); });
     top.replaceChildren(
       el("h2", { class: "hs-setup-title", text: "Save your recovery code" }),
       el("p", { class: "hs-note", text: vaultCode.passkeyAdded
-        ? "Your people are now kept with your account, sealed so only you can open them. On devices that share your passwords, the \"Your people\" passkey unlocks them. Anywhere else, you need this code."
-        : "Your people are now kept with your account, sealed so only you can open them. To open them on another device, you need this code." }),
+        ? "Your people are now kept with your account. Devices that share your passwords (like your iPhone and Mac with the same Apple account) open them with your passkey. Anywhere else, you need this code."
+        : "Your people are now kept with your account. To open them on another device, you need this code." }),
       codeBox,
       el("div", { class: "hs-actions" },
-        el("button", { type: "button", class: "hs-btn", text: "Copy code", on: { click: async () => { try { await navigator.clipboard.writeText(vaultCode.code); say("Copied. Keep it somewhere safe, like a password manager."); } catch (_) { say("Select the code and copy it."); } } } })),
-      el("p", { class: "hs-note hs-vault-warning", text: "This is the only time we'll show it. We can't see it or reset it: if you lose it and your passkey, nobody can open your people, including us." }),
-      el("label", { class: "hs-check", for: "hsVaultSaved" }, saved, " I've saved my recovery code somewhere safe"),
+        el("button", { type: "button", class: "hs-btn", text: "Copy code", on: { click: async () => { try { await navigator.clipboard.writeText(vaultCode.code); say("Copied. Paste it into your password manager or notes."); } catch (_) { say("Select the code and copy it."); } } } }),
+        el("button", { type: "button", class: "hs-btn", text: "Download as a file", on: { click: () => downloadCode(vaultCode.code) } })),
+      el("p", { class: "hs-note hs-vault-warning", text: lossWarning(vaultCode.passkeyAdded) }),
+      el("label", { class: "hs-label", for: "hsVaultTypeBack", text: "Type the code to show you've saved it" }),
+      typed,
       el("div", { class: "hs-actions" }, done));
     top.hidden = false;
   } else if (kind === "locked") {
@@ -192,18 +241,20 @@ function renderVault() {
     if (vaultStatus.hasPasskey) {
       parts.push(el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Unlock with passkey", on: { click: () => unlockVault("passkey") } })));
     }
-    const form = el("form", { method: "dialog", novalidate: true, on: { submit: (e) => { e.preventDefault(); unlockVault("code"); } } },
+    const form = el("form", { class: "hs-vault-code-form", method: "dialog", novalidate: true, on: { submit: (e) => { e.preventDefault(); unlockVault("code"); } } },
       el("label", { class: "hs-label", for: "hsVaultCode", text: "Recovery code" }),
       el("input", { class: "hs-input hs-vault-input", id: "hsVaultCode", type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" }),
       el("label", { class: "hs-check", for: "hsVaultAddPasskey" }, el("input", { type: "checkbox", id: "hsVaultAddPasskey", checked: true }), " Also set up a passkey on this device"),
       el("div", { class: "hs-actions" }, el("button", { type: "submit", class: vaultStatus.hasPasskey ? "hs-btn" : "hs-btn hs-btn-primary", text: "Unlock with code" })));
-    parts.push(form);
+    parts.push(vaultStatus.hasPasskey
+      ? el("details", { class: "hs-vault-other" }, el("summary", { text: "Use your recovery code instead" }), form)
+      : form);
     top.replaceChildren(...parts);
     top.hidden = false;
   } else if (kind === "none" && state?.me && !offerDismissed()) {
     top.replaceChildren(
       el("h2", { class: "hs-setup-title", text: "Keep your people if you change devices" }),
-      el("p", { class: "hs-note", text: "Right now everyone you meet is kept only in this browser. Keep them with your Nearify account too, sealed so only you can open them, and they'll be on any device you sign in to." }),
+      el("p", { class: "hs-note", text: "Right now everyone you meet is kept only in this browser. Keep them with your Nearify account too, sealed so only you can open them, and they'll be on any device you sign in to. You'll open them with a passkey (Face ID, Touch ID or Windows Hello), or with a recovery code you save." }),
       el("div", { class: "hs-actions" },
         el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Keep them with my account", on: { click: setUpVault } }),
         el("button", { type: "button", class: "hs-btn", text: "Not now", on: { click: () => { try { localStorage.setItem(OFFER_DISMISSED, "1"); } catch (_) {} renderVault(); } } })));
@@ -217,6 +268,7 @@ function renderVault() {
     const when = vaultStatus.syncedAt ? ` Last synced ${new Date(vaultStatus.syncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "";
     infoParts.push(
       el("p", { class: "hs-note", text: "Your people are kept with your Nearify account, sealed with a key only your passkey or recovery code can open. Changes sync to your other devices." + when }),
+      ...(vaultStatus.hasPasskey ? [] : addPasskeyForm()),
       el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-danger", text: "Stop keeping with my account", on: { click: async () => {
         if (!confirm("Delete the copy kept with your Nearify account? Your people stay in this browser, but other devices stop syncing.")) return;
         try { await vault.remove(); vaultStatus = { kind: "none" }; say("The copy kept with your account was deleted. Your people are still in this browser."); } catch (err) { say(err.message); }
@@ -231,6 +283,10 @@ function renderVault() {
   } else {
     infoParts.push(el("p", { class: "hs-note", text: "Make your card first." }));
   }
+  // Don't wipe a recovery code someone is typing to add a passkey.
+  const infoView = `${kind}:${vaultStatus?.hasPasskey}:${passkeysHere}:${Boolean(state?.me)}`;
+  if (info.dataset.view === infoView && $("hsAddPasskeyCode")?.value) return;
+  info.dataset.view = infoView;
   info.replaceChildren(...infoParts);
 }
 

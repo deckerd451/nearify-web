@@ -218,3 +218,8 @@
 .hs-standard { margin-top: 10px; }
 .hs-standard .hs-note { margin: 6px 0; }
 .hs-standard-ask { font-weight: 600; }
+
+/* Recovery code: unlocking with a passkey comes first; the code is the backup. */
+.hs-vault-other { margin-top: 16px; }
+.hs-vault-other > summary { cursor: pointer; color: var(--nf-ink-label); font-weight: 600; }
+.hs-vault-other[open] > summary { margin-bottom: 10px; }
