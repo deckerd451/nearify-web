@@ -206,3 +206,25 @@ describe("passkey helpers", () => {
     expect(rpId("localhost")).toBe("localhost");
   });
 });
+
+describe("not losing your people", () => {
+  it("says whether a linked device's people can be opened with a passkey", async () => {
+    const server = fakeServer();
+    const passkey = fakePasskey();
+    const phone = device(server, "u1", passkey);
+    const people = await withPeople("Sam");
+    const { code } = await phone.sync.setUp(people);
+    expect(await phone.sync.status()).toMatchObject({ kind: "linked", hasPasskey: false });
+
+    // Adding one on the web takes the code once (the browser can't export the vault key).
+    const { passkeyAdded } = await phone.sync.unlock(people, { code }, { addPasskey: true, userName: "Alex" });
+    expect(passkeyAdded).toBe(true);
+    expect(await phone.sync.status()).toMatchObject({ kind: "linked", hasPasskey: true });
+
+    // A new device opens them with the passkey alone.
+    const laptop = device(server, "u1", passkey);
+    expect(await laptop.sync.status()).toMatchObject({ kind: "locked", hasPasskey: true });
+    const { state } = await laptop.sync.unlockWithPasskey(null);
+    expect(Object.values(state.people).map((p) => p.card.name)).toContain("Sam");
+  });
+});

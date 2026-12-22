@@ -69,8 +69,9 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
         if (here) await local.clear();
         return { kind: "none" };
       }
-      if (!here) return { kind: "locked", hasPasskey: row.unlockers.some((u) => u.kind === "passkey") };
-      return { kind: "linked", updatedAt: row.updated_at };
+      const hasPasskey = row.unlockers.some((u) => u.kind === "passkey");
+      if (!here) return { kind: "locked", hasPasskey };
+      return { kind: "linked", updatedAt: row.updated_at, hasPasskey };
     },
 
     /** Start keeping this device's people with the account. Returns the recovery code to show once. */
