@@ -282,3 +282,34 @@ describe("never replacing the account's copy with a different card", () => {
     expect((await again.sync.sync(await withPeople("Someone"))).mismatch).toBe(true);
   });
 });
+
+describe("the recovery code, kept on the device for Settings", () => {
+  it("is remembered at setup with a gentle reminder, until typed back", async () => {
+    const server = fakeServer();
+    const phone = device(server);
+    const state = await withPeople("Sam");
+    const { code } = await phone.sync.setUp(state);
+    expect(await phone.sync.recoveryCode()).toEqual({ code, needsSaving: true });
+    await phone.sync.confirmCodeSaved();
+    expect(await phone.sync.recoveryCode()).toEqual({ code, needsSaving: false });
+    // Syncing keeps it.
+    state.people.p7 = { card: { name: "Kim" }, status: "connected", since: 700 };
+    await phone.sync.sync(state);
+    expect((await phone.sync.recoveryCode())?.code).toBe(code);
+  });
+
+  it("is remembered when typed to unlock, but not after a passkey unlock", async () => {
+    const server = fakeServer();
+    const passkey = fakePasskey();
+    const phone = device(server, "u1", passkey);
+    const { code } = await phone.sync.setUp(await withPeople("Sam"), { addPasskey: true, userName: "Alex" });
+
+    const laptop = device(server);
+    await laptop.sync.unlock(null, { code: code.toLowerCase().replace(/-/g, " ") });
+    expect(await laptop.sync.recoveryCode()).toEqual({ code, needsSaving: false });
+
+    const tablet = device(server, "u1", passkey);
+    await tablet.sync.unlockWithPasskey(null);
+    expect(await tablet.sync.recoveryCode()).toBeNull();
+  });
+});

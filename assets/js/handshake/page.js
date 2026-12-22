@@ -9,7 +9,7 @@ import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
 import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261221-standard1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
-import { createVaultSync } from "./vaultSync.js?v=20261221-samecard1";
+import { createVaultSync } from "./vaultSync.js?v=20261222-simple1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
 import { exportState, importState, mergeContent, normalizeRecoveryCode } from "./vault.js?v=20261221-vault1";
 import { codeMatches, lossWarning } from "./recovery.js?v=20261221-keep1";
@@ -89,6 +89,7 @@ async function runSync() {
 async function refreshVault() {
   if (!vault) return;
   try { vaultStatus = await vault.status(); } catch (_) { vaultStatus = null; }
+  await refreshCodeInfo();
   renderVault();
   if (vaultStatus?.kind === "linked") runSync();
 }
@@ -133,6 +134,7 @@ async function addPasskey(code) {
     state = result.state;
     await persist();
     vaultStatus = await vault.status();
+    await refreshCodeInfo();
     say(result.passkeyAdded ? "Passkey added. Devices that share your passwords can now open your people without the code." : "No passkey was added. Your recovery code still works.");
   } catch (err) {
     say(err.message || "Couldn't add a passkey.");
@@ -142,22 +144,43 @@ async function addPasskey(code) {
   }
 }
 
-async function setUpVault() {
-  if (busy || !vault || !state?.me) return;
-  busy = true;
-  say("Keeping your people with your account…");
+let codeInfo = null; // { code, needsSaving } when this device knows the recovery code
+
+async function refreshCodeInfo() {
+  try { codeInfo = vault ? await vault.recoveryCode() : null; } catch (_) { codeInfo = null; }
+}
+
+/** Private-only people (not also connected on Nearify) are what the account copy protects. */
+function hasPrivateOnly() {
+  return Object.values(state?.people || {}).some((p) => p.status === "connected" && !p.standard) || Object.keys(state?.notes || {}).length > 0;
+}
+
+/**
+ * Keep private connections with the account, sealed, with a passkey when this
+ * browser can make one; the recovery code stays on this device for Settings.
+ * `quiet`: after connecting privately, nothing to read or write down now.
+ */
+async function setUpVault({ quiet = false } = {}) {
+  if (!vault || !state?.me) return;
+  if (!quiet) { if (busy) return; busy = true; say("Keeping them with your account…"); }
   try {
-    const addPasskey = await browserPasskey.maybeSupported();
-    const { code, passkeyAdded } = await vault.setUp(state, { addPasskey, userName: state.me.card.name });
-    vaultCode = { code, passkeyAdded };
-    vaultStatus = { kind: "linked", syncedAt: Date.now() };
-    say("");
+    const { passkeyAdded } = await vault.setUp(state, { addPasskey: passkeysHere, userName: state.me.card.name });
+    vaultStatus = { kind: "linked", syncedAt: Date.now(), hasPasskey: passkeyAdded };
+    await refreshCodeInfo();
+    if (!quiet) say(passkeyAdded ? "Kept with your account. Your passkey opens them on a new device." : "Kept with your account.");
   } catch (err) {
-    say(err.message || "Couldn't keep your people with your account.");
+    if (!quiet) say(err.message || "Couldn't keep them with your account.");
   } finally {
-    busy = false;
+    if (!quiet) busy = false;
     renderVault();
   }
+}
+
+/** After a private-only connection: keep them with the account, without asking. */
+async function keepPrivatePeopleSafe() {
+  if (!vault || !state?.me) return;
+  if (!vaultStatus) { try { vaultStatus = await vault.status(); } catch (_) { return; } }
+  if (vaultStatus.kind === "none") await setUpVault({ quiet: true });
 }
 
 async function unlockVault(how) {
@@ -174,7 +197,9 @@ async function unlockVault(how) {
     }
     state = result.state;
     await saveState(state);
-    vaultStatus = { kind: "linked", syncedAt: Date.now() };
+    vaultStatus = await vault.status().catch(() => ({ kind: "linked" }));
+    vaultStatus.syncedAt = Date.now();
+    await refreshCodeInfo();
     fillEdit();
     newInvite();
     const n = Object.values(state.people).filter((p) => p.status === "connected").length + Object.keys(state.notes || {}).length;
@@ -213,28 +238,38 @@ function renderVault() {
   // recovery code or a ticked box survives the page's regular refreshes.
   const view = vaultCode ? "code:" + vaultCode.code
     : kind === "locked" ? `locked:${vaultStatus.hasPasskey}:${Boolean(state?.me)}`
-    : kind === "none" && state?.me && !offerDismissed() ? "offer" : "";
+    : kind === "linked" && !vaultStatus.hasPasskey && codeInfo?.needsSaving ? "remind"
+    : kind === "none" && hasPrivateOnly() && !offerDismissed() ? "offer" : "";
   if (top.dataset.view !== view) {
   top.dataset.view = view;
   top.hidden = true;
   if (vaultCode) {
     const codeBox = el("p", { class: "hs-vault-code", text: vaultCode.code });
     const typed = el("input", { class: "hs-input hs-vault-input", id: "hsVaultTypeBack", type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" });
-    const done = el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Done", disabled: true, on: { click: () => { vaultCode = null; renderVault(); say("Your people are kept with your account, sealed."); } } });
-    typed.addEventListener("input", () => { done.disabled = !codeMatches(typed.value, vaultCode.code); });
+    const mustTypeBack = vaultCode.mustTypeBack !== false;
+    const done = el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Done", disabled: mustTypeBack, on: { click: async () => {
+      if (mustTypeBack) { await vault.confirmCodeSaved(); codeInfo = { ...codeInfo, needsSaving: false }; }
+      vaultCode = null;
+      renderVault();
+    } } });
+    typed.addEventListener("input", () => { done.disabled = mustTypeBack && !codeMatches(typed.value, vaultCode.code); });
     top.replaceChildren(
-      el("h2", { class: "hs-setup-title", text: "Save your recovery code" }),
-      el("p", { class: "hs-note", text: vaultCode.passkeyAdded
-        ? "Your people are now kept with your account. Devices that share your passwords (like your iPhone and Mac with the same Apple account) open them with your passkey. Anywhere else, you need this code."
-        : "Your people are now kept with your account. To open them on another device, you need this code." }),
+      el("h2", { class: "hs-setup-title", text: "Your recovery code" }),
+      el("p", { class: "hs-note", text: "This code opens your private connections on a new phone or computer. Keep it somewhere you'll find it, like your password manager." }),
       codeBox,
       el("div", { class: "hs-actions" },
         el("button", { type: "button", class: "hs-btn", text: "Copy code", on: { click: async () => { try { await navigator.clipboard.writeText(vaultCode.code); say("Copied. Paste it into your password manager or notes."); } catch (_) { say("Select the code and copy it."); } } } }),
         el("button", { type: "button", class: "hs-btn", text: "Download as a file", on: { click: () => downloadCode(vaultCode.code) } })),
       el("p", { class: "hs-note hs-vault-warning", text: lossWarning(vaultCode.passkeyAdded) }),
-      el("label", { class: "hs-label", for: "hsVaultTypeBack", text: "Type the code to show you've saved it" }),
-      typed,
-      el("div", { class: "hs-actions" }, done));
+      ...(mustTypeBack ? [el("label", { class: "hs-label", for: "hsVaultTypeBack", text: "Type the code to show you've saved it" }), typed] : []),
+      el("div", { class: "hs-actions" }, done,
+        ...(mustTypeBack ? [el("button", { type: "button", class: "hs-btn", text: "Later", on: { click: () => { vaultCode = null; renderVault(); } } })] : [])));
+    top.hidden = false;
+  } else if (view === "remind") {
+    top.replaceChildren(
+      el("p", { class: "hs-note", text: "Save your recovery code. You'll need it to see your private connections on a new phone or computer." }),
+      el("div", { class: "hs-actions" },
+        el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Save code", on: { click: () => { vaultCode = { code: codeInfo.code, mustTypeBack: true }; renderVault(); } } })));
     top.hidden = false;
   } else if (kind === "locked") {
     const parts = [
@@ -256,10 +291,10 @@ function renderVault() {
     top.hidden = false;
   } else if (kind === "none" && state?.me && !offerDismissed()) {
     top.replaceChildren(
-      el("h2", { class: "hs-setup-title", text: "Keep your people if you change devices" }),
-      el("p", { class: "hs-note", text: "Right now everyone you meet is kept only in this browser. Keep them with your Nearify account too, sealed so only you can open them, and they'll be on any device you sign in to. You'll open them with a passkey (Face ID, Touch ID or Windows Hello), or with a recovery code you save." }),
+      el("h2", { class: "hs-setup-title", text: "Keep your private connections if you change devices" }),
+      el("p", { class: "hs-note", text: "Right now they're only in this browser. Keep them with your Nearify account, sealed so only you can open them." }),
       el("div", { class: "hs-actions" },
-        el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Keep them with my account", on: { click: setUpVault } }),
+        el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Keep them with my account", on: { click: () => setUpVault() } }),
         el("button", { type: "button", class: "hs-btn", text: "Not now", on: { click: () => { try { localStorage.setItem(OFFER_DISMISSED, "1"); } catch (_) {} renderVault(); } } })));
     top.hidden = false;
   }
@@ -270,8 +305,10 @@ function renderVault() {
   if (kind === "linked") {
     const when = vaultStatus.syncedAt ? ` Last synced ${new Date(vaultStatus.syncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "";
     infoParts.push(
-      el("p", { class: "hs-note", text: "Your people are kept with your Nearify account, sealed with a key only your passkey or recovery code can open. Changes sync to your other devices." + when }),
+      el("p", { class: "hs-note", text: "Your private connections are kept with your Nearify account, sealed so only your passkey or recovery code can open them." + when }),
       ...(vaultStatus.hasPasskey ? [] : addPasskeyForm()),
+      ...(codeInfo?.code ? [el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn", text: "Show recovery code", on: { click: () => { vaultCode = { code: codeInfo.code, mustTypeBack: Boolean(codeInfo.needsSaving) }; renderVault(); window.scrollTo({ top: 0, behavior: "smooth" }); } } }))] : []),
+      el("p", { class: "hs-note", text: lossWarning(true).replace("This is the only time we'll show it. ", "") }),
       el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-danger", text: "Stop keeping with my account", on: { click: async () => {
         if (!confirm("Delete the copy kept with your Nearify account? Your people stay in this browser, but other devices stop syncing.")) return;
         try { await vault.remove(); vaultStatus = { kind: "none" }; say("The copy kept with your account was deleted. Your people are still in this browser."); } catch (err) { say(err.message); }
@@ -282,7 +319,7 @@ function renderVault() {
   } else if (state?.me) {
     infoParts.push(
       el("p", { class: "hs-note", text: "Keep your people with your Nearify account, sealed so only you can open them, so they follow you to new devices." }),
-      el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn", text: "Keep them with my account", on: { click: setUpVault } })));
+      el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn", text: "Keep them with my account", on: { click: () => setUpVault() } })));
   } else {
     infoParts.push(el("p", { class: "hs-note", text: "Make your card first." }));
   }
@@ -326,6 +363,7 @@ function personRow(pub, person) {
       const withAccount = await confirmAccountWith(person, wanted);
       await P.acceptRequest(state, mailbox, pub, Date.now(), withAccount ? { profile: accountProfile.id } : {});
       count("connected");
+      if (!withAccount) await keepPrivatePeopleSafe();
       say(withAccount ? `You and ${name} are connected. It shows on both your Nearify accounts in a moment.` : `You and ${name} are connected privately.`);
     });
     actions.append(
@@ -834,8 +872,12 @@ async function start() {
   const answer = (privately) => {
     if (!state.me) { $("hsName").focus(); return say("Add your name below first."); }
     const invite = pendingInvite;
-    act(async () => { await P.answerInvite(state, mailbox, invite, Date.now(), inviteOptions(privately)); pendingInvite = null; },
-      `Sent. You'll be connected when ${invite.card.name} says yes.`);
+    act(async () => {
+      const options = inviteOptions(privately);
+      await P.answerInvite(state, mailbox, invite, Date.now(), options);
+      pendingInvite = null;
+      if (!options.profile) await keepPrivatePeopleSafe();
+    }, `Sent. You'll be connected when ${invite.card.name} says yes.`);
   };
   $("hsInviteGo").addEventListener("click", () => answer(false));
   $("hsInvitePrivate").addEventListener("click", () => answer(true));

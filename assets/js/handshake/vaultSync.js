@@ -45,9 +45,12 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
   }
 
   /** `pub`: the private card the account's copy belongs to. A device never uploads a different one. */
-  async function saveLink(key, version, content) {
-    await local.save({ key, version, userId, pub: content.me.pub, fingerprint: await fingerprint(content) });
+  async function saveLink(key, version, content, code = {}) {
+    await local.save({ key, version, userId, pub: content.me.pub, fingerprint: await fingerprint(content), ...code });
   }
+
+  /** "7K3M9QPX…" as "7K3M-9QPX-…". */
+  const grouped = (code) => code.match(/.{1,4}/g).join("-");
 
   async function maybeAddPasskey(raw, unlockers, { addPasskey, userName }) {
     if (!addPasskey || !passkey) return { unlockers, passkeyAdded: false };
@@ -62,6 +65,18 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
   }
 
   const api = {
+    /** The recovery code if this device knows it, and whether to remind to save it. */
+    async recoveryCode() {
+      const here = await link();
+      return here?.recoveryCode ? { code: here.recoveryCode, needsSaving: here.codeSaved === false } : null;
+    },
+
+    /** The person typed the code back: stop reminding. */
+    async confirmCodeSaved() {
+      const here = await link();
+      if (here) await local.save({ ...here, codeSaved: true });
+    },
+
     /** "none": nothing in the account; "locked": in the account, not on this device; "linked": syncing here. */
     async status() {
       const here = await link();
@@ -84,7 +99,8 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
       const key = await V.vaultCryptoKey(raw);
       const content = await V.exportState(state);
       const version = await put(0, await V.sealContent(key, content), added.unlockers);
-      await saveLink(key, version, content);
+      // The code is kept on this device so Settings can show it again.
+      await saveLink(key, version, content, { recoveryCode: code, codeSaved: false });
       return { code, passkeyAdded: added.passkeyAdded };
     },
 
@@ -114,7 +130,8 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
         if (!(err instanceof VaultConflict)) throw err;
         // Another device wrote meanwhile; the next sync merges it in.
       }
-      await saveLink(key, version, content);
+      const typed = secret.code ? V.normalizeRecoveryCode(secret.code) : null;
+      await saveLink(key, version, content, typed ? { recoveryCode: grouped(typed), codeSaved: true } : {});
       return { state: await V.importState(content), kept, passkeyAdded: added.passkeyAdded };
     },
 
