@@ -30,3 +30,31 @@ describe("web sign-in", () => {
     expect(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8")).toContain('href="/signin/?next=/index.html"');
   });
 });
+
+describe("one account, the same way every time", () => {
+  const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
+
+  it("remembers how this browser signed in last", async () => {
+    const { rememberSignIn, lastSignIn } = await import("../assets/js/signIn.js");
+    const storage = memory();
+    expect(lastSignIn(storage)).toBeNull();
+    rememberSignIn("github", storage);
+    expect(lastSignIn(storage)).toBe("github");
+    rememberSignIn("not-a-provider", storage);
+    expect(lastSignIn(storage)).toBe("github");
+  });
+
+  it("names the account and its ways in", async () => {
+    const { accountLine } = await import("../assets/js/signIn.js");
+    expect(accountLine("Doug Hamilton", ["github", "apple"])).toBe("Doug Hamilton · GitHub and Apple");
+    expect(accountLine("Ana", ["google"])).toBe("Ana · Google");
+    expect(accountLine("Ana", ["google", "google"])).toBe("Ana · Google");
+    expect(accountLine("", [])).toBe("Your account");
+  });
+
+  it("the sign-in page points to the way used last time", () => {
+    const html = fs.readFileSync("signin/index.html", "utf8");
+    expect(html).toContain("lastSignIn()");
+    expect(html).toContain("Last time, you signed in here with");
+  });
+});

@@ -32,6 +32,8 @@ export async function connectAccount() {
     const { data } = await getSessionCached();
     const userId = data?.session?.user?.id;
     if (!userId) return null;
+    // The ways this account signs in (Google, GitHub, Apple): shown with private connections.
+    const methods = (data.session.user.identities || []).map((i) => i.provider).filter(Boolean);
     const saved = createAccountStore(supabase);
     return {
       async profile() {
@@ -45,6 +47,7 @@ export async function connectAccount() {
       // For the private vault (vaultSync.js). Signed-in calls only; the
       // mailbox never uses these, so it stays anonymous.
       userId,
+      methods,
       rpc: (name, params) => supabase.rpc(name, params),
     };
   } catch (_) {
