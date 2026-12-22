@@ -44,8 +44,9 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
     return saved;
   }
 
+  /** `pub`: the private card the account's copy belongs to. A device never uploads a different one. */
   async function saveLink(key, version, content) {
-    await local.save({ key, version, userId, fingerprint: await fingerprint(content) });
+    await local.save({ key, version, userId, pub: content.me.pub, fingerprint: await fingerprint(content) });
   }
 
   async function maybeAddPasskey(raw, unlockers, { addPasskey, userName }) {
@@ -129,7 +130,9 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
 
     /**
      * Push this device's changes and pull other devices'. Safe to call often.
-     * Returns { state, changed, unlinked }.
+     * Returns { state, changed, unlinked, mismatch }. If this device's private
+     * card isn't the account copy's (mismatch), nothing is uploaded: the link is
+     * dropped so the person unlocks again, which keeps the account's copy.
      */
     async sync(state) {
       const here = await link();
@@ -139,14 +142,24 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
         if (!row) { await local.clear(); return { state, changed: false, unlinked: true }; }
         let content = await V.exportState(state);
         let changed = false;
-        if (row.version !== here.version) {
-          let theirs;
+        let theirs = null;
+        // Links made before cards were recorded learn the account copy's card once.
+        if (row.version !== here.version || !here.pub) {
           try { theirs = await V.openContent(here.key, row.ciphertext); } catch (_) {
             // The account's vault was replaced (new key): this link is stale.
             await local.clear();
             return { state, changed: false, unlinked: true };
           }
-          content = content.me.pub === theirs.me.pub ? V.mergeContent(content, theirs) : V.adoptVault(content, theirs).content;
+        }
+        const accountPub = theirs ? theirs.me.pub : here.pub;
+        if (content.me.pub !== accountPub) {
+          // Never replace the account's copy with a different private card.
+          await local.clear();
+          return { state, changed: false, unlinked: true, mismatch: true };
+        }
+        if (!here.pub) { here.pub = accountPub; await local.save({ ...here }); }
+        if (row.version !== here.version) {
+          content = V.mergeContent(content, theirs);
           changed = true;
         }
         const print = await fingerprint(content);

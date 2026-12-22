@@ -9,7 +9,7 @@ import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
 import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261221-standard1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
-import { createVaultSync } from "./vaultSync.js?v=20261221-keep1";
+import { createVaultSync } from "./vaultSync.js?v=20261221-samecard1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
 import { exportState, importState, mergeContent, normalizeRecoveryCode } from "./vault.js?v=20261221-vault1";
 import { codeMatches, lossWarning } from "./recovery.js?v=20261221-keep1";
@@ -63,7 +63,10 @@ async function runSync() {
   const before = edits;
   try {
     const result = await vault.sync(state);
-    if (result.unlinked) {
+    if (result.mismatch) {
+      vaultStatus = await vault.status();
+      say("The people kept with your account belong to a different card than this browser's. Nothing was changed. Unlock them below to use them here.");
+    } else if (result.unlinked) {
       vaultStatus = { kind: "none" };
       say("Your people are no longer kept with your account. They're still here in this browser.");
     } else if (result.changed) {

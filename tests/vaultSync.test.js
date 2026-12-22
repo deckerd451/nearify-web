@@ -228,3 +228,57 @@ describe("not losing your people", () => {
     expect(Object.values(state.people).map((p) => p.card.name)).toContain("Sam");
   });
 });
+
+describe("never replacing the account's copy with a different card", () => {
+  it("a linked device with a different card uploads nothing and asks to unlock again", async () => {
+    const server = fakeServer();
+    const phone = device(server);
+    const original = await withPeople("Laptop Test");
+    await phone.sync.setUp(original);
+    const before = JSON.stringify(server.rows.get("u1"));
+
+    // Tonight's mix-up: this device ends up with a different card while still linked.
+    const other = await withPeople("Someone");
+    const result = await phone.sync.sync(other);
+    expect(result).toMatchObject({ unlinked: true, mismatch: true, changed: false });
+    expect(JSON.stringify(server.rows.get("u1"))).toBe(before);
+    expect(phone.local.peek()).toBeNull();
+    expect((await phone.sync.status()).kind).toBe("locked");
+  });
+
+  it("also refuses when the account copy changed meanwhile", async () => {
+    const server = fakeServer();
+    const phone = device(server);
+    const original = await withPeople("Laptop Test");
+    const { code } = await phone.sync.setUp(original);
+    const laptop = device(server);
+    const { state: laptopState } = await laptop.sync.unlock(null, { code });
+    laptopState.people.p9 = { card: { name: "Kim" }, status: "connected", since: 500 };
+    await laptop.sync.sync(laptopState);
+    const before = JSON.stringify(server.rows.get("u1"));
+
+    const result = await phone.sync.sync(await withPeople("Someone"));
+    expect(result.mismatch).toBe(true);
+    expect(JSON.stringify(server.rows.get("u1"))).toBe(before);
+  });
+
+  it("learns the card for links saved before cards were recorded, then keeps syncing", async () => {
+    const server = fakeServer();
+    const phone = device(server);
+    const state = await withPeople("Sam");
+    await phone.sync.setUp(state);
+    const { pub: _pub, ...oldLink } = phone.local.peek();
+    await phone.local.save(oldLink);
+
+    state.people.p5 = { card: { name: "Kim" }, status: "connected", since: 900 };
+    const result = await phone.sync.sync(state);
+    expect(result.mismatch).toBeUndefined();
+    expect(phone.local.peek().pub).toBe(state.me.pub);
+    expect(server.rows.get("u1").version).toBe(2);
+
+    // An old link on a device with a different card is caught too.
+    const again = device(server);
+    await again.local.save({ ...phone.local.peek(), pub: undefined });
+    expect((await again.sync.sync(await withPeople("Someone"))).mismatch).toBe(true);
+  });
+});
