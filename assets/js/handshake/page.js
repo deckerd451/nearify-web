@@ -7,12 +7,13 @@ import * as P from "./protocol.js?v=20261221-oneqr1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
-import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261221-standard1";
+import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261222-oneaccount1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
 import { createVaultSync } from "./vaultSync.js?v=20261222-simple1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
 import { exportState, importState, mergeContent, normalizeRecoveryCode } from "./vault.js?v=20261221-vault1";
 import { codeMatches, lossWarning } from "./recovery.js?v=20261221-keep1";
+import { accountLine } from "../signIn.js?v=20261222-oneaccount1";
 
 const $ = (id) => document.getElementById(id);
 let state;
@@ -90,7 +91,7 @@ async function refreshVault() {
   if (!vault) return;
   try { vaultStatus = await vault.status(); } catch (_) { vaultStatus = null; }
   await refreshCodeInfo();
-  renderVault();
+  render();
   if (vaultStatus?.kind === "linked") runSync();
 }
 
@@ -149,6 +150,18 @@ let codeInfo = null; // { code, needsSaving } when this device knows the recover
 async function refreshCodeInfo() {
   try { codeInfo = vault ? await vault.recoveryCode() : null; } catch (_) { codeInfo = null; }
 }
+
+/** "Doug Hamilton · GitHub and Apple": the account private connections belong to. */
+function whose() {
+  return accountLine(accountProfile?.name, account?.methods);
+}
+
+/**
+ * One private card per account: when the account already keeps private
+ * connections but this device hasn't unlocked them, it unlocks before making
+ * a card (otherwise it would make a second one).
+ */
+const mustUnlockFirst = () => vaultStatus?.kind === "locked" && !state?.me;
 
 /** Private-only people (not also connected on Nearify) are what the account copy protects. */
 function hasPrivateOnly() {
@@ -273,8 +286,8 @@ function renderVault() {
     top.hidden = false;
   } else if (kind === "locked") {
     const parts = [
-      el("h2", { class: "hs-setup-title", text: "Your people are kept with your account" }),
-      el("p", { class: "hs-note", text: "Unlock them to use them on this device." + (state?.me ? " Anyone you're connected with only in this browser will be kept as a note." : "") }),
+      el("h2", { class: "hs-setup-title", text: "Unlock your private connections" }),
+      el("p", { class: "hs-note", text: "They're kept with " + whose() + ". Unlock them once on this device, before connecting here." + (state?.me ? " Anyone you're connected with only in this browser will be kept as a note." : "") }),
     ];
     if (vaultStatus.hasPasskey) {
       parts.push(el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Unlock with passkey", on: { click: () => unlockVault("passkey") } })));
@@ -305,7 +318,8 @@ function renderVault() {
   if (kind === "linked") {
     const when = vaultStatus.syncedAt ? ` Last synced ${new Date(vaultStatus.syncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "";
     infoParts.push(
-      el("p", { class: "hs-note", text: "Your private connections are kept with your Nearify account, sealed so only your passkey or recovery code can open them." + when }),
+      el("p", { class: "hs-note", text: "Your private connections are kept with " + whose() + ", sealed so only your passkey or recovery code can open them." + when }),
+      el("p", { class: "hs-note", text: "Sign in the same way on every device. Another way, like another email, is a different account." }),
       ...(vaultStatus.hasPasskey ? [] : addPasskeyForm()),
       ...(codeInfo?.code ? [el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn", text: "Show recovery code", on: { click: () => { vaultCode = { code: codeInfo.code, mustTypeBack: Boolean(codeInfo.needsSaving) }; renderVault(); window.scrollTo({ top: 0, behavior: "smooth" }); } } }))] : []),
       el("p", { class: "hs-note", text: lossWarning(true).replace("This is the only time we'll show it. ", "") }),
@@ -702,13 +716,15 @@ function setCardSide(side, moveFocus = true) {
 function render() {
   const ready = !!state?.me;
   renderVault();
-  $("hsSetupForm").hidden = ready;
+  $("hsSetupForm").hidden = ready || mustUnlockFirst();
   $("hsMain").hidden = !ready;
   const invite = $("hsInvite");
   invite.hidden = !pendingInvite;
   if (pendingInvite) {
     $("hsInviteName").textContent = pendingInvite.card.name;
-    $("hsInviteGo").textContent = ready ? `Connect with ${pendingInvite.card.name}` : "Make my card and connect";
+    $("hsInviteGo").textContent = ready ? `Connect with ${pendingInvite.card.name}`
+      : mustUnlockFirst() ? "Unlock above, then connect" : "Make my card and connect";
+    $("hsInviteGo").disabled = !ready && mustUnlockFirst();
     $("hsInvitePrivateRow").hidden = !ready || !canUpgrade();
   }
   if (!ready) return;
@@ -855,6 +871,7 @@ async function start() {
 
   $("hsSetupForm").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (mustUnlockFirst()) return say("Unlock your private connections above first.");
     act(async () => {
       await P.setUp(state, { name: $("hsName").value, building: $("hsBuilding").value, avatar_url: accountProfile?.avatar_url || "", profile_url: accountProfile?.profile_url || "" }, $("hsReach").value);
       count("card_made");

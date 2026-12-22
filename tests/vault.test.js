@@ -164,6 +164,16 @@ describe("merging two devices' copies", () => {
     expect(names).toEqual(["Ana", "Sam"]);
     expect(Object.values(content.notes).find((n) => n.name === "Sam").reach).toBe("sam@example.org");
   });
+
+  it("doesn't make notes for people also connected on Nearify (they're already in the list)", async () => {
+    const local = await V.exportState(await person("Alex"));
+    local.people.p1 = { card: { name: "Sam" }, status: "connected", since: 7, standard: "11111111-1111-4111-8111-111111111111" };
+    local.people.p2 = { card: { name: "Kim" }, status: "connected", since: 8 };
+    const remote = await V.exportState(await person("Alex"));
+    const { content, kept } = V.adoptVault(local, remote);
+    expect(kept).toBe(1);
+    expect(Object.values(content.notes).map((n) => n.name)).toEqual(["Kim"]);
+  });
 });
 
 describe("byte formats (iOS must match)", () => {

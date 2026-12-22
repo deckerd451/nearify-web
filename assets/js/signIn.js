@@ -24,6 +24,36 @@ export function safeNext(value, origin = globalThis.location?.origin || "https:/
 export async function signIn(provider, redirectTo = globalThis.location?.href) {
   if (!SIGN_IN_PROVIDERS.includes(provider)) throw new Error("Unsupported sign-in provider.");
   const { supabase } = await import("./supabaseClient.js");
+  rememberSignIn(provider); // before the page goes to the provider
   const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
   if (error) throw error;
+}
+
+/** How each sign-in method is named to people. */
+export const METHOD_NAMES = Object.freeze({ google: "Google", github: "GitHub", apple: "Apple", email: "email" });
+
+const LAST_SIGN_IN = "nearify.lastSignIn";
+
+/** Remember how this browser signed in last, so it's easy to use the same way again. */
+export function rememberSignIn(provider, storage = globalThis.localStorage) {
+  try { if (METHOD_NAMES[provider]) storage?.setItem(LAST_SIGN_IN, provider); } catch (_) { /* private mode */ }
+}
+
+export function lastSignIn(storage = globalThis.localStorage) {
+  try {
+    const value = storage?.getItem(LAST_SIGN_IN);
+    return METHOD_NAMES[value] ? value : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * "Doug Hamilton · GitHub and Apple": which account this is and the ways it
+ * signs in. Signing in another way (a different email) is a different account.
+ */
+export function accountLine(name, methods = []) {
+  const names = [...new Set(methods)].map((m) => METHOD_NAMES[m] || m);
+  const ways = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0] || "";
+  return (name || "Your account") + (ways ? ` · ${ways}` : "");
 }

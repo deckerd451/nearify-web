@@ -234,6 +234,7 @@ export function adoptVault(local, remote, now = Date.now()) {
   let kept = 0;
   for (const person of Object.values(local?.people || {})) {
     if (person.status !== "connected" || !person.card?.name) continue;
+    if (person.standard) continue; // connected on Nearify too: already in their people list
     const id = b64url(globalThis.crypto.getRandomValues(new Uint8Array(12)));
     const note = { name: person.card.name, savedAt: person.since || now };
     if (person.reach) note.reach = person.reach;
