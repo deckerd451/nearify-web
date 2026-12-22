@@ -118,3 +118,75 @@ describe("Make Standard", () => {
     expect(alex.people[a2s].updatedAt).toBe(12345);
   });
 });
+
+describe("one QR: account connection asked for when scanning", () => {
+  async function scanned({ ask = true } = {}) {
+    const mail = memoryMailbox();
+    const alex = await P.setUp(P.emptyState(), { name: "Alex" }); // shows the QR
+    const sam = await P.setUp(P.emptyState(), { name: "Sam" }); // scans it
+    const invite = P.parseInvite(new URL(P.createInvite(alex, "https://nearify.org")).hash);
+    await P.answerInvite(sam, mail, invite, Date.now(), ask ? { profile: SAM_ID } : {});
+    return { mail, alex, sam, a2s: sam.me.pub, s2a: alex.me.pub };
+  }
+
+  it("one yes connects privately and on Nearify, with ids only ever sealed", async () => {
+    const { mail, alex, sam, a2s, s2a } = await scanned();
+    expect(sam.people[s2a]).toMatchObject({ status: "sent", upgrade: { state: "asked" } });
+    expect(mail.dump()).not.toContain(SAM_ID);
+
+    await P.check(alex, mail);
+    expect(alex.people[a2s]).toMatchObject({ status: "request", upgrade: { state: "asked-you", profile: SAM_ID } });
+
+    // Alex's page has already requested the account connection, then says yes.
+    await P.acceptRequest(alex, mail, a2s, Date.now(), { profile: ALEX_ID });
+    expect(alex.people[a2s]).toMatchObject({ status: "connected", upgrade: { state: "waiting", profile: SAM_ID } });
+    expect(mail.dump()).not.toContain(ALEX_ID);
+
+    await P.check(sam, mail);
+    expect(sam.people[s2a]).toMatchObject({ status: "connected", upgrade: { state: "accept-needed", profile: ALEX_ID } });
+
+    // Sam's page accepts on Nearify, then finishes: the usual Make Standard end.
+    await P.completeUpgrade(sam, mail, s2a);
+    await P.check(alex, mail);
+    expect(sam.people[s2a].standard).toBe(ALEX_ID);
+    expect(alex.people[a2s].standard).toBe(SAM_ID);
+    expect(alex.people[a2s].upgrade).toBeUndefined();
+  });
+
+  it("connects privately when the card owner turns accounts off, and tells the scanner", async () => {
+    const { mail, alex, sam, a2s, s2a } = await scanned();
+    await P.check(alex, mail);
+    await P.acceptRequest(alex, mail, a2s);
+    expect(alex.people[a2s].upgrade).toBeUndefined();
+    await P.check(sam, mail);
+    expect(sam.people[s2a].status).toBe("connected");
+    expect(sam.people[s2a].upgrade).toBeUndefined();
+    expect(sam.people[s2a].standard).toBeUndefined();
+  });
+
+  it("is private all the way when the scanner turns accounts off", async () => {
+    const { mail, alex, sam, a2s, s2a } = await scanned({ ask: false });
+    expect(sam.people[s2a].upgrade).toBeUndefined();
+    await P.check(alex, mail);
+    expect(alex.people[a2s].upgrade).toBeUndefined();
+    await P.acceptRequest(alex, mail, a2s, Date.now(), { profile: ALEX_ID });
+    expect(alex.people[a2s].upgrade).toBeUndefined();
+  });
+
+  it("keeps the ask open when an older app says yes without answering it", async () => {
+    const { mail, alex, sam, a2s, s2a } = await scanned();
+    await P.check(alex, mail);
+    delete alex.people[a2s].upgrade; // an older app never reads the ask
+    await P.acceptRequest(alex, mail, a2s);
+    await P.check(sam, mail);
+    expect(sam.people[s2a]).toMatchObject({ status: "connected", upgrade: { state: "asked" } });
+  });
+
+  it("ignores a profile that isn't a profile id", async () => {
+    const { mail, alex, sam, a2s, s2a } = await scanned({ ask: false });
+    await P.answerInvite(sam, mail, P.parseInvite(new URL(P.createInvite(alex, "https://nearify.org")).hash), Date.now(), { profile: "not-an-id" });
+    expect(sam.people[s2a].upgrade).toBeUndefined();
+    await P.check(alex, mail);
+    expect(alex.people[a2s].upgrade).toBeUndefined();
+  });
+});

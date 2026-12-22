@@ -27,11 +27,7 @@ function renderEventDescription(target, value) {
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { setCurrentEventId } from "./appState.js";
 import { fetchIntelligence, fetchEventMeta, renderIntelligenceInto } from "./intelligence.js";
-import {
-  buildPersonalConnectUrl,
-  getMyProfileId,
-  renderPersonalConnectQr
-} from "./personalConnect.js?v=20261105-web1";
+import { getMyProfileId } from "./personalConnect.js?v=20261221-oneqr1";
 import { trackPageView, wireAppCtaTracking } from "./analytics.js?v=20261105-funnel1";
 import { trackGuestFunnel } from "./guestFunnel.js";
 import { patchAppStoreLinks } from "./config.js";
@@ -558,17 +554,6 @@ function wirePlanControls() {
     });
   }
 
-  // "Show my QR" — reveal the personal-connect disclosure (values unchanged).
-  const qrToggle = document.getElementById("personalConnectToggle");
-  const qrDisclosure = document.getElementById("personalConnectDisclosure");
-  if (qrToggle && qrDisclosure) {
-    qrToggle.addEventListener("click", () => {
-      const expanded = qrToggle.getAttribute("aria-expanded") === "true";
-      qrDisclosure.hidden = expanded;
-      qrToggle.setAttribute("aria-expanded", String(!expanded));
-      qrToggle.textContent = expanded ? "Show my QR" : "Hide my QR";
-    });
-  }
 }
 
 function wireJoinActions() {
@@ -1199,25 +1184,12 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
   renderAttendeeDiscovery(attendees, myProfileId, true, stateMap, eventId);
 }
 
+/** Signed-in attendees get a link to their one QR (short-lived, /handshake/). */
 async function renderPersonalConnectSection(eventId) {
   const section = document.getElementById("personalConnectSection");
-  const urlEl = document.getElementById("personalConnectUrl");
-  const qrBox = document.getElementById("personalConnectQrBox");
-  const qrEl = document.getElementById("personalConnectQr");
-
-  if (!section || !urlEl || !qrBox || !qrEl || !eventId) return;
-
+  if (!section || !eventId) return;
   try {
-    const profileId = await getMyProfileId();
-    if (!profileId) return;
-
-    const url = buildPersonalConnectUrl(eventId, profileId);
-    if (!url) return;
-
-    urlEl.textContent = url;
-    section.style.display = "";
-    qrBox.style.display = "";
-    renderPersonalConnectQr(qrEl, url);
+    if (await getMyProfileId()) section.style.display = "";
   } catch (error) {
     logger.error("[PersonalConnect] Failed to render", error);
   }

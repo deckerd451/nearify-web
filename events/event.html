@@ -282,23 +282,11 @@
          an accessible disclosure (values/behavior unchanged, presentation only). -->
     <section class="section event-section event-share-profile" id="personalConnectSection" style="display:none;">
       <div class="section-heading">
-        <h2>Share your Nearify profile</h2>
-        <p>Let someone without the app scan this to connect with you instantly.</p>
+        <h2>Connect with someone you meet</h2>
+        <p>Let them scan your QR. You both choose before you're connected, and each code expires, so a photo of it soon stops working.</p>
       </div>
 
-      <button id="personalConnectToggle" class="btn secondary" type="button" aria-expanded="false" aria-controls="personalConnectDisclosure">Show my QR</button>
-
-      <div id="personalConnectDisclosure" class="join-payload-card" hidden>
-        <div class="meta-label">Personal connect link</div>
-        <div class="join-payload" id="personalConnectUrl">Loading...</div>
-
-        <div class="join-qr-box" id="personalConnectQrBox" style="display:none;">
-          <div class="join-qr-label">Scan to connect with me</div>
-          <div class="join-qr-shell">
-            <div id="personalConnectQr"></div>
-          </div>
-        </div>
-      </div>
+      <a class="btn secondary" href="/handshake/?show=qr">Show my QR</a>
     </section>
     </div><!-- /eventSections -->
 
@@ -354,7 +342,7 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-  <script type="module" src="../assets/js/eventDetail.js?v=20261221-event2"></script>
+  <script type="module" src="../assets/js/eventDetail.js?v=20261221-oneqr1"></script>
   <script type="module" src="../assets/js/eventBriefPage.js?v=20261118-brief1"></script>
   <script type="module" src="../assets/js/navAuth.js?v=20261123-simple4"></script>
 </body>

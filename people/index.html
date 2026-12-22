@@ -40,16 +40,6 @@
         <h2 id="peopleQrHeading">Your Nearify QR</h2>
         <p>Let someone you've just met scan this. You both choose before you're connected, and each code expires after 30 minutes, so a photo of it soon stops working.</p>
         <a class="people-card-primary" href="/handshake/?show=qr">Show my QR</a>
-        <details class="people-public-qr" id="peopleProfileQr" hidden>
-          <summary>Public profile QR</summary>
-          <p>A permanent link to your Nearify profile, for a badge, a slide or an email signature. It never changes, and anyone who has it can open your profile, so use it only where you'd like to be public.</p>
-          <button class="people-card-primary" id="peopleShowQr" type="button">Show public QR</button>
-        </details>
-      </div>
-      <div class="people-profile-qr-panel" id="peopleQrPanel" hidden>
-        <div id="peopleQrCode" class="people-profile-qr-code" aria-label="Your permanent public Nearify profile QR code"></div>
-        <a id="peopleQrProfileLink" href="#" target="_blank" rel="noopener noreferrer">Open my profile</a>
-        <p id="peopleQrStatus" role="status" aria-live="polite"></p>
       </div>
     </section>
 
@@ -69,8 +59,6 @@
     <nav class="footer-links"><a href="../events/index.html">Events</a><a href="../vision.html">Vision</a><a href="https://nearify.org/privacy.html">Privacy</a><a href="https://nearify.org/terms.html">Terms</a><a href="https://nearify.org/support.html">Support</a><a href="mailto:hello@nearify.org">Contact</a></nav>
     <p>© 2026 Nearify</p>
   </footer>
-  <script src="../assets/js/vendor/qrcode.min.js" defer></script>
-  <script type="module" src="../assets/js/peopleProfileQr.js?v=20261221-qrprivacy1"></script>
   <script type="module" src="../assets/js/navAuth.js?v=20261212-peoplemobile1"></script>
 </body>
 </html>

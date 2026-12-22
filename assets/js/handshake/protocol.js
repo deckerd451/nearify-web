@@ -85,7 +85,7 @@ function withReach(message, state) {
 
 function connectedPerson(person, msg, now) {
   const reach = cleanReach(msg?.reach);
-  return { card: person.card, status: "connected", ...(person.via ? { via: person.via } : {}), since: now, ...(reach ? { reach } : {}) };
+  return { card: person.card, status: "connected", ...(person.via ? { via: person.via } : {}), since: now, ...(reach ? { reach } : {}), ...(person.upgrade ? { upgrade: person.upgrade } : {}) };
 }
 
 const secrets = new Map();
@@ -127,21 +127,37 @@ export function parseInvite(hash) {
   return { pub: k, r, card };
 }
 
-/** I scanned someone's card and want to connect. */
-export async function answerInvite(state, mailbox, invite, now = Date.now()) {
+/**
+ * I scanned someone's card and want to connect. With `profile` (my Nearify
+ * profile id), the request also asks to connect our Nearify accounts
+ * ("Standard"); they answer both with one yes. Older clients ignore it and
+ * connect privately.
+ */
+export async function answerInvite(state, mailbox, invite, now = Date.now(), { profile } = {}) {
   if (invite.pub === state.me.pub) throw new Error("That's your own card.");
   const existing = state.people[invite.pub];
   if (existing?.status === "connected") return existing;
-  await mailbox.post(invite.r, await sealTo(invite.pub, { pub: state.me.pub, card: beforeYes(state.me.card) }));
-  state.people[invite.pub] = { card: invite.card, status: "sent", since: now };
+  const withAccount = PROFILE_ID.test(profile || "");
+  await mailbox.post(invite.r, await sealTo(invite.pub, { pub: state.me.pub, card: beforeYes(state.me.card), ...(withAccount ? { profile } : {}) }));
+  state.people[invite.pub] = { card: invite.card, status: "sent", since: now, ...(withAccount ? { upgrade: { state: "asked", at: now } } : {}) };
   return state.people[invite.pub];
 }
 
-export async function acceptRequest(state, mailbox, pub, now = Date.now()) {
+/**
+ * Say yes to someone who scanned my card. If they also asked to connect
+ * Nearify accounts, passing my `profile` says yes to that too: the caller has
+ * already requested the account connection (like answerUpgrade). Without it,
+ * they're told no to the accounts, and we're connected privately.
+ */
+export async function acceptRequest(state, mailbox, pub, now = Date.now(), { profile } = {}) {
   const person = state.people[pub];
   if (person?.status !== "request") return;
-  await sendTo(state, mailbox, pub, withReach({ t: "accept", card: state.me.card }, state));
-  state.people[pub] = { card: person.card, status: "connected", since: now };
+  const asked = person.upgrade?.state === "asked-you";
+  const withAccount = asked && PROFILE_ID.test(profile || "");
+  const answer = withAccount ? { profile } : asked ? { account: "no" } : {};
+  await sendTo(state, mailbox, pub, withReach({ t: "accept", card: state.me.card, ...answer }, state));
+  state.people[pub] = { card: person.card, status: "connected", since: now,
+    ...(withAccount ? { upgrade: { state: "waiting", profile: person.upgrade.profile, at: now } } : {}) };
 }
 
 export function forget(state, pub, now = Date.now()) {
@@ -203,13 +219,17 @@ async function applyRequest(state, mailbox, payload, now) {
   if (!PUB_PATTERN.test(msg?.pub || "") || !card || msg.pub === state.me.pub) return false;
   const existing = state.people[msg.pub];
   if (existing?.status === "connected") return false;
+  const theirAsk = PROFILE_ID.test(msg.profile || "") ? { state: "asked-you", profile: msg.profile, at: now } : null;
   if (existing?.status === "sent") {
-    // We scanned each other's cards: both of us already said yes.
+    // We scanned each other's cards: both of us already said yes. Any account
+    // ask is answered afterwards with the usual Make Standard steps.
     await sendTo(state, mailbox, msg.pub, withReach({ t: "accept", card: state.me.card }, state));
-    state.people[msg.pub] = { card, status: "connected", since: now };
+    const mineToo = existing.upgrade?.state === "asked";
+    state.people[msg.pub] = { card, status: "connected", since: now,
+      ...(theirAsk ? { upgrade: { ...theirAsk, mineToo } } : existing.upgrade ? { upgrade: existing.upgrade } : {}) };
     return true;
   }
-  state.people[msg.pub] = { card, status: "request", since: now };
+  state.people[msg.pub] = { card, status: "request", since: now, ...(theirAsk ? { upgrade: theirAsk } : {}) };
   return true;
 }
 
@@ -227,7 +247,15 @@ async function applyLink(state, mailbox, pub, payload, now) {
     // Their full card (with any profile link) arrives with their yes.
     // Older clients send no card; keep the one from the QR then.
     const card = cleanCard(msg.card);
-    state.people[pub] = connectedPerson(card ? { ...person, card } : person, msg, now);
+    let next = connectedPerson(card ? { ...person, card } : person, msg, now);
+    if (person.upgrade?.state === "asked") {
+      // Their yes may answer our account ask too: yes (their profile) or no.
+      // Neither (an older client) leaves the ask open for Make Standard later.
+      const { upgrade: _ask, ...rest } = next;
+      if (PROFILE_ID.test(msg.profile || "")) next = { ...rest, upgrade: { state: "accept-needed", profile: msg.profile, at: now } };
+      else if (msg.account === "no") next = rest;
+    }
+    state.people[pub] = next;
     if (state.me.reach) await sendTo(state, mailbox, pub, { t: "reach", reach: state.me.reach });
     if (state.me.card.profile_url) await sendTo(state, mailbox, pub, { t: "card", card: state.me.card });
     return true;
