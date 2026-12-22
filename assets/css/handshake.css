@@ -223,3 +223,7 @@
 .hs-vault-other { margin-top: 16px; }
 .hs-vault-other > summary { cursor: pointer; color: var(--nf-ink-label); font-weight: 600; }
 .hs-vault-other[open] > summary { margin-bottom: 10px; }
+
+/* "Connect privately": a quiet alternative under Connect. */
+.hs-private-choice { margin-top: 6px; }
+.hs-private-choice .hs-note { margin-top: 2px; font-size: 13px; }

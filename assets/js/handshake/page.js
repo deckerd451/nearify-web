@@ -318,25 +318,24 @@ function personRow(pub, person) {
 
   if (person.status === "request") {
     row.prepend(el("p", { class: "hs-kicker", text: "Scanned your card" }));
-    const wantsAccount = person.upgrade?.state === "asked-you";
-    let accountBox = null;
-    if (wantsAccount && canUpgrade()) {
-      accountBox = el("input", { type: "checkbox", checked: true });
-      row.append(el("label", { class: "hs-check" }, accountBox,
-        el("span", { text: `Also connect Nearify accounts, as ${person.card.name} asked. Turn this off to connect privately.` })));
-    } else if (wantsAccount) {
-      row.append(el("p", { class: "hs-note", text: `${person.card.name} also asked to connect Nearify accounts. You'll be connected privately; sign in to connect accounts later.` }));
-    }
+    // Connect also connects Nearify accounts when they asked to and you're
+    // signed in; "Connect privately" is the quiet alternative.
+    const offerPrivate = person.upgrade?.state === "asked-you" && canUpgrade();
     const name = person.card.name;
+    const connect = (wanted) => act(async () => {
+      const withAccount = await confirmAccountWith(person, wanted);
+      await P.acceptRequest(state, mailbox, pub, Date.now(), withAccount ? { profile: accountProfile.id } : {});
+      count("connected");
+      say(withAccount ? `You and ${name} are connected. It shows on both your Nearify accounts in a moment.` : `You and ${name} are connected privately.`);
+    });
     actions.append(
-      el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Connect", on: { click: () => act(async () => {
-        const withAccount = await confirmAccountWith(person, accountBox?.checked);
-        await P.acceptRequest(state, mailbox, pub, Date.now(), withAccount ? { profile: accountProfile.id } : {});
-        count("connected");
-        say(withAccount ? `You and ${name} are connected. Nearify accounts too, as soon as their side finishes.` : `You and ${name} are connected.`);
-      }) } }),
+      el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Connect", on: { click: () => connect(true) } }),
       button("Not now", async () => P.forget(state, pub), "Forgotten. They aren't told."),
     );
+    if (offerPrivate) {
+      row.append(actions, el("button", { type: "button", class: "hs-link", text: "Connect privately (Nearify won't know)", on: { click: () => connect(false) } }));
+      return row;
+    }
   } else if (person.status === "offered") {
     row.prepend(el("p", { class: "hs-kicker", text: `${person.via.name} wants to introduce you` + (person.theyAccepted ? " · they've said yes" : "") }));
     if (person.about) row.append(el("p", { class: "hs-about", text: `About: ${person.about}` }));
@@ -448,7 +447,8 @@ let upgrading = false;
 
 const sameName = (a, b) => String(a || "").trim().toLocaleLowerCase() === String(b || "").trim().toLocaleLowerCase();
 /** The scan screen's "Also connect Nearify accounts" switch (on unless turned off). */
-const inviteOptions = () => (canUpgrade() && $("hsInviteAccount").checked ? { profile: accountProfile.id } : {});
+/** Connect connects Nearify accounts too when signed in; "Connect privately" doesn't. */
+const inviteOptions = (privately = false) => (canUpgrade() && !privately ? { profile: accountProfile.id } : {});
 const canUpgrade = () => Boolean(account?.requestConnection && P.PROFILE_ID.test(accountProfile?.id || ""));
 
 function upgradeBlock(pub, person) {
@@ -671,7 +671,7 @@ function render() {
   if (pendingInvite) {
     $("hsInviteName").textContent = pendingInvite.card.name;
     $("hsInviteGo").textContent = ready ? `Connect with ${pendingInvite.card.name}` : "Make my card and connect";
-    $("hsInviteAccountRow").hidden = !canUpgrade();
+    $("hsInvitePrivateRow").hidden = !ready || !canUpgrade();
   }
   if (!ready) return;
   $("hsMyName").textContent = state.me.card.name;
@@ -831,11 +831,14 @@ async function start() {
       }
     });
   });
-  $("hsInviteGo").addEventListener("click", () => {
+  const answer = (privately) => {
     if (!state.me) { $("hsName").focus(); return say("Add your name below first."); }
     const invite = pendingInvite;
-    act(async () => { await P.answerInvite(state, mailbox, invite, Date.now(), inviteOptions()); pendingInvite = null; }, `Sent. You'll be connected when ${invite.card.name} says yes.`);
-  });
+    act(async () => { await P.answerInvite(state, mailbox, invite, Date.now(), inviteOptions(privately)); pendingInvite = null; },
+      `Sent. You'll be connected when ${invite.card.name} says yes.`);
+  };
+  $("hsInviteGo").addEventListener("click", () => answer(false));
+  $("hsInvitePrivate").addEventListener("click", () => answer(true));
   $("hsNoteForm").addEventListener("submit", (e) => {
     e.preventDefault();
     act(async () => {
