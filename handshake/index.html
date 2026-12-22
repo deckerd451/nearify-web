@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&display=swap" />
   <link rel="stylesheet" href="/assets/css/paper-card.css?v=20261118-paper1" />
-  <link rel="stylesheet" href="/assets/css/handshake.css?v=20261221-keep1" />
+  <link rel="stylesheet" href="/assets/css/handshake.css?v=20261222-simple1" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -37,16 +37,19 @@
 
   <main id="main-content" class="hs-page">
     <header class="hs-head">
-      <h1>Private connections</h1>
-      <p class="hs-lede">People you connect with privately: Nearify can't see who they are. Everyone you've met, private or not, is in <a href="/connections/">People you've met</a>.</p>
+      <h1>Connect</h1>
+      <p class="hs-lede">Show your QR to someone you've just met, or scan theirs. You both say yes before you're connected. Everyone you've met is in <a href="/connections/">People you've met</a>.</p>
     </header>
 
     <section class="nf-paper hs-invite" id="hsInvite" aria-labelledby="hsInviteName" hidden>
       <p class="hs-kicker">You scanned</p>
       <p class="nf-name hs-invite-name" id="hsInviteName"></p>
       <p class="hs-note">Connect so you can reach each other. They'll be asked too.</p>
-      <label class="hs-check" id="hsInviteAccountRow" hidden><input type="checkbox" id="hsInviteAccount" checked /> <span>Also connect Nearify accounts. Turn this off to connect privately: Nearify won't know you two are connected.</span></label>
       <button type="button" class="hs-btn hs-btn-primary" id="hsInviteGo">Connect</button>
+      <div class="hs-private-choice" id="hsInvitePrivateRow" hidden>
+        <button type="button" class="hs-link" id="hsInvitePrivate">Connect privately</button>
+        <p class="hs-note">Nearify won't know you two are connected.</p>
+      </div>
     </section>
 
     <p class="hs-status" id="hsStatus" role="status" aria-live="polite"></p>
@@ -209,6 +212,6 @@
 
   <script type="module" src="../assets/js/navAuth.js?v=20261123-simple4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-  <script type="module" src="../assets/js/handshake/page.js?v=20261221-samecard1"></script>
+  <script type="module" src="../assets/js/handshake/page.js?v=20261222-simple1"></script>
 </body>
 </html>
