@@ -7,7 +7,7 @@ import * as P from "./protocol.js?v=20261221-oneqr1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
-import { browserSaved, clearBrowserSaved, connectAccount } from "./account.js?v=20261222-oneaccount1";
+import { browserSaved, clearBrowserSaved, connectAccount, accountUnreachable } from "./account.js?v=20261229-weaksignal1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
 import { createVaultSync } from "./vaultSync.js?v=20261222-simple1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
@@ -162,6 +162,24 @@ function whose() {
  * a card (otherwise it would make a second one).
  */
 const mustUnlockFirst = () => vaultStatus?.kind === "locked" && !state?.me;
+
+/**
+ * Just before making a first card, ask the account whether it already keeps
+ * one. If someone is signed in and the account can't be reached, don't guess:
+ * a second card would have to be sorted out later. Signed out, nothing to ask.
+ */
+async function checkAccountFirst() {
+  const offline = "Connect to the internet first, so Nearify can check whether you already have a private card. Then try again.";
+  if (!account) {
+    account = await connectAccount();
+    accountChecked = true;
+    if (!account && accountUnreachable()) throw new Error(offline);
+  }
+  if (!account?.userId || !account.rpc) return;
+  vault ||= createVaultSync({ rpc: account.rpc, local: vaultLink, passkey: browserPasskey, userId: account.userId });
+  try { vaultStatus = await vault.status(); } catch (_) { vaultStatus = null; throw new Error(offline); }
+  if (mustUnlockFirst()) throw new Error("Unlock your private connections above first.");
+}
 
 /** Private-only people (not also connected on Nearify) are what the account copy protects. */
 function hasPrivateOnly() {
@@ -873,6 +891,7 @@ async function start() {
     e.preventDefault();
     if (mustUnlockFirst()) return say("Unlock your private connections above first.");
     act(async () => {
+      await checkAccountFirst();
       await P.setUp(state, { name: $("hsName").value, building: $("hsBuilding").value, avatar_url: accountProfile?.avatar_url || "", profile_url: accountProfile?.profile_url || "" }, $("hsReach").value);
       count("card_made");
       fillEdit();
