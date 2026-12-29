@@ -16,6 +16,11 @@ function signedInHere() {
   try { return Boolean(localStorage.getItem(AUTH_KEY)); } catch (_) { return false; }
 }
 
+let unreachable = false;
+
+/** Someone is signed in here, but the last connectAccount() couldn't check their account. */
+export const accountUnreachable = () => unreachable;
+
 /** People saved on this browser with the old "Save someone" page. */
 export function browserSaved() {
   try { return parsePeople(localStorage.getItem(LOCAL_PEOPLE_KEY)); } catch (_) { return []; }
@@ -25,13 +30,17 @@ export function clearBrowserSaved() {
   try { localStorage.removeItem(LOCAL_PEOPLE_KEY); } catch (_) { /* nothing to clear */ }
 }
 
-export async function connectAccount() {
+export async function connectAccount(loadClient = () => import("../supabaseClient.js")) {
+  unreachable = false;
   if (!signedInHere()) return null;
   try {
-    const { supabase, getSessionCached } = await import("../supabaseClient.js");
-    const { data } = await getSessionCached();
+    const { supabase, getSessionCached } = await loadClient();
+    const { data, error } = await getSessionCached();
     const userId = data?.session?.user?.id;
-    if (!userId) return null;
+    if (!userId) {
+      unreachable = error?.name === "AuthRetryableFetchError"; // offline, not signed out
+      return null;
+    }
     // The ways this account signs in (Google, GitHub, Apple): shown with private connections.
     const methods = (data.session.user.identities || []).map((i) => i.provider).filter(Boolean);
     const saved = createAccountStore(supabase);
@@ -51,6 +60,7 @@ export async function connectAccount() {
       rpc: (name, params) => supabase.rpc(name, params),
     };
   } catch (_) {
+    unreachable = true;
     return null;
   }
 }
