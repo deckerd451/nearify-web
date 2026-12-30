@@ -98,7 +98,7 @@ describe("what signing out means for private connections", () => {
 describe("signing out", () => {
   function setup({ kind = "kept", answer = true, error = null, broken = false } = {}) {
     const did = [];
-    const supabase = { rpc() {}, auth: { getSession: async () => ({ data: { session: { user: { id: "u1" } } } }), signOut: async () => { did.push("signOut"); return { error }; } } };
+    const supabase = { rpc() {}, auth: { getSession: async () => ({ data: { session: { user: { id: "u1" } } } }), signOut: async (o) => { did.push(`signOut ${o?.scope}`); return { error }; } } };
     const load = async () => ({
       leavingCheck: async () => ({ kind, count: 1 }), leavingMessage,
       emptyForSignOut: async () => { if (broken) throw new Error("no"); did.push("empty"); },
@@ -106,15 +106,15 @@ describe("signing out", () => {
     return { did, go: () => signOutHere(supabase, { load, ask: () => { did.push("ask"); return answer; }, tell: () => did.push("tell") }) };
   }
 
-  it("asks, signs out, then removes them", async () => {
+  it("asks, signs out this browser only, then removes them", async () => {
     const { did, go } = setup();
     expect(await go()).toBe(true);
-    expect(did).toEqual(["ask", "signOut", "empty"]);
+    expect(did).toEqual(["ask", "signOut local", "empty"]);
   });
   it("doesn't ask when nobody would be lost, but still empties the browser", async () => {
     const { did, go } = setup({ kind: "nothing" });
     await go();
-    expect(did).toEqual(["signOut", "empty"]);
+    expect(did).toEqual(["signOut local", "empty"]);
   });
   it("Cancel changes nothing", async () => {
     const { did, go } = setup({ answer: false });
@@ -124,12 +124,12 @@ describe("signing out", () => {
   it("still signed in after an error: removes nothing and says so", async () => {
     const { did, go } = setup({ error: new Error("offline") });
     expect(await go()).toBe(false);
-    expect(did).toEqual(["ask", "signOut", "tell"]);
+    expect(did).toEqual(["ask", "signOut local", "tell"]);
   });
   it("says so if they couldn't be removed", async () => {
     const { did, go } = setup({ broken: true });
     expect(await go()).toBe(true);
-    expect(did).toEqual(["ask", "signOut", "tell"]);
+    expect(did).toEqual(["ask", "signOut local", "tell"]);
   });
 
   it("every sign-out on the site goes through here", () => {
