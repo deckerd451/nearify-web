@@ -20,6 +20,7 @@ function renderEventDescription(target, value) {
   });
 }
 
+import { goToSignIn } from "./signIn.js?v=20261230-signin1";
 import { supabase, createScopedSupabaseClient, getSessionCached } from "./supabaseClient.js";
 import { cachedRead, dedupeRequest, logHiddenPollPause, withRetry } from "./supabaseLoad.js";
 import { loadGhostSession, saveGhostSession, createGhostSession } from "./ghostSession.js";
@@ -284,16 +285,10 @@ function getReconnectUrl() {
   return url.toString();
 }
 
-async function startGhostClaimAuth() {
+function startGhostClaimAuth() {
   setGhostClaimStatus("Sign in to save who you met.");
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: getReconnectUrl() },
-  });
-  if (error) {
-    logger.error("[Ghost] OAuth start failed", error);
-    setGhostClaimStatus("We couldn't start sign in right now. Please try again.");
-  }
+  const back = new URL(getReconnectUrl());
+  goToSignIn(back.pathname + back.search);
 }
 
 async function fetchGhostConnectionHistory(ghost, eventId) {
@@ -521,19 +516,7 @@ function wireIntentChips() {
   });
 
   if (signInBtn) {
-    signInBtn.addEventListener("click", async () => {
-      signInBtn.disabled = true;
-      signInBtn.classList.add("loading");
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.href },
-      });
-      if (error) {
-        signInBtn.disabled = false;
-        signInBtn.classList.remove("loading");
-        signInBtn.textContent = "Sign in with Google";
-      }
-    });
+    signInBtn.addEventListener("click", () => goToSignIn());
   }
 }
 
@@ -1975,7 +1958,7 @@ function showGuestJoinedState(ghost) {
   // (runs for both new-join and restored-session paths)
   const claimBtn = document.getElementById("guestClaimSignInBtn");
   if (claimBtn) {
-    claimBtn.addEventListener("click", async () => {
+    claimBtn.addEventListener("click", () => {
       const ghostId = localStorage.getItem("nearify_ghost_id");
       const ghostToken = localStorage.getItem("nearify_ghost_token");
       const statusEl = document.getElementById("guestClaimStatus");
@@ -1990,22 +1973,7 @@ function showGuestJoinedState(ghost) {
       localStorage.setItem("nearify_pending_ghost_claim", "true");
 
       claimBtn.disabled = true;
-      claimBtn.textContent = "Signing in…";
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.href },
-      });
-
-      if (error) {
-        trackGuestFunnel("guest_claim_failed", getQueryParams().eventId, { reason: "request_failed" });
-        logger.error("[GuestClaim] OAuth start failed", error);
-        localStorage.removeItem("nearify_pending_ghost_claim");
-        claimBtn.disabled = false;
-        claimBtn.textContent = "Save this event’s connections to my Nearify account";
-        const statusEl2 = document.getElementById("guestClaimStatus");
-        if (statusEl2) statusEl2.textContent = "Sign-in failed. Please try again.";
-      }
+      goToSignIn();
     });
   }
 }

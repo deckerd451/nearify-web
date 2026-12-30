@@ -1,3 +1,4 @@
+import { goToSignIn } from "./signIn.js?v=20261230-signin1";
 import {appendPrivateContext} from './privateContext.js?v=20261106-review1';
 import {supabase} from './supabaseClient.js';
 import {getCurrentUser} from './appState.js';
@@ -120,11 +121,7 @@ async function refresh(){
   finally{refreshing=false;}
 }
 $('messagesRetry').onclick=refresh;
-$('messagesSignIn').onclick=async()=>{
-  $('messagesSignIn').disabled=true;
-  try{const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href}});if(error)throw error;}
-  catch {status('Sign-in could not start. Please try again.');$('messagesSignIn').disabled=false;}
-};
+$('messagesSignIn').onclick=()=>goToSignIn();
 $('messageComposer').onsubmit=async event=>{
   event.preventDefault();if(sending||!active||!currentThread?.can_message)return;
   const text=$('messageText').value.trim();if(!text)return;

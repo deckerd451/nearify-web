@@ -1,3 +1,4 @@
+import { goToSignIn } from "./signIn.js?v=20261230-signin1";
 import { renderClubhouseReturn } from './clubhouseEvent.js?v=20261221-event2';
 import {showEventGoalSummary,toggleEventGoalPicker} from './eventGoalSummary.js?v=20261114-compact1';
 import {withCleanDescription} from './eventText.js?v=20261116-1';
@@ -322,7 +323,7 @@ function beginJoinFlow(source = "join") {
   attemptDeepLink(deepLink);
 }
 
-async function beginAttendeeSignIn() {
+function beginAttendeeSignIn() {
   if (!currentEvent?.id) return;
 
   try {
@@ -335,10 +336,7 @@ async function beginAttendeeSignIn() {
     }));
   } catch (_) {}
 
-  await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.href },
-  });
+  goToSignIn();
 }
 
 // Records the current user's attendance for the event via the join_event RPC.
@@ -676,20 +674,7 @@ async function loadIntelligence(event) {
 
     const signInBtn = document.getElementById("eventIntelSignInBtn");
     if (signInBtn) {
-      signInBtn.addEventListener("click", async () => {
-        signInBtn.disabled = true;
-        signInBtn.classList.add("loading");
-        try {
-          await supabase.auth.signInWithOAuth({
-            provider: "google",
-            options: { redirectTo: window.location.href }
-          });
-        } catch (err) {
-          logger.error("[EventDetail] sign in error:", err);
-          signInBtn.disabled = false;
-          signInBtn.classList.remove("loading");
-        }
-      });
+      signInBtn.addEventListener("click", () => goToSignIn());
     }
     return;
   }

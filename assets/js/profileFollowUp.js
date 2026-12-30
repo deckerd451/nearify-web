@@ -1,3 +1,4 @@
+import { goToSignIn } from "./signIn.js?v=20261230-signin1";
 import {appendPrivateContext} from './privateContext.js?v=20261106-review1';
 import {appendContactSharing} from './contactSharing.js?v=20261106-permissions2';
 import {supabase} from './supabaseClient.js';
@@ -8,14 +9,9 @@ export function mountProfileFollowUp(profileId,userId) {
   if(!root)return;
   if(!userId){
     root.hidden=false;
-    const signIn=el('button','Sign in with Google','btn primary');signIn.type='button';
-    const status=el('p');status.setAttribute('role','status');
-    signIn.onclick=async()=>{
-      signIn.disabled=true;
-      try{const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href}});if(error)throw error;}
-      catch{status.textContent='Sign-in could not start. Please try again.';signIn.disabled=false;}
-    };
-    root.replaceChildren(el('h2','Stay in touch'),el('p','Sign in to connect and message on the web. No iPhone app required.'),signIn,status);
+    const signIn=el('button','Sign in','btn primary');signIn.type='button';
+    signIn.onclick=()=>goToSignIn();
+    root.replaceChildren(el('h2','Stay in touch'),el('p','Sign in to connect and message on the web. No iPhone app required.'),signIn);
     return;
   }
   let busy=false,active=true,version=0;

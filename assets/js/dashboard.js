@@ -117,26 +117,6 @@ function statusLabel(s) {
   return { live: "Live", upcoming: "Upcoming", ended: "Ended" }[s] ?? "Upcoming";
 }
 
-// ─── Auth ─────────────────────────────────────────────────────────────────────
-
-async function handleSignInClick() {
-  const { data } = await getSessionCached();
-
-  if (data?.session?.user) {
-    await loadDashboard();
-    return;
-  }
-
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: window.location.origin + "/index.html",
-    },
-  });
-
-  if (error) logger.error("[Dashboard] sign-in failed:", error);
-}
-
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
 async function fetchMyEvents() {
@@ -1496,10 +1476,6 @@ async function handleLeaveEventAttendance(btn, eventId, eventName) {
 // ─── Handler wiring ───────────────────────────────────────────────────────────
 
 function bindStaticHandlers() {
-  // Landing
-  document.getElementById("landingSignInBtn")
-    ?.addEventListener("click", handleSignInClick);
-
   // Dashboard header
   document.getElementById("openCreateModalBtn")
     ?.addEventListener("click", openCreateModal);

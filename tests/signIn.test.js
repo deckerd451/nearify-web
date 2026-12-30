@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
-import { safeNext, SIGN_IN_PROVIDERS, signIn } from "../assets/js/signIn.js";
+import { safeNext, SIGN_IN_PROVIDERS, signIn, signInPath } from "../assets/js/signIn.js";
 
 const ORIGIN = "https://nearify.org";
 
@@ -14,6 +14,23 @@ describe("web sign-in", () => {
     expect(safeNext("/connections/?from=x#top", ORIGIN)).toBe("/connections/?from=x#top");
     for (const bad of ["https://evil.example/", "//evil.example/x", "/\\evil.example", "javascript:alert(1)", "", null, undefined, "handshake"]) {
       expect(safeNext(bad, ORIGIN)).toBe("/");
+    }
+  });
+
+  it("comes back to where the person was", () => {
+    expect(signInPath("/messages/?conversation=1&x=2")).toBe("/signin/?next=%2Fmessages%2F%3Fconversation%3D1%26x%3D2");
+    expect(new URLSearchParams(new URL(signInPath("/join/?event=a&ghost_reclaim=1"), ORIGIN).search).get("next")).toBe("/join/?event=a&ghost_reclaim=1");
+    expect(signInPath("https://evil.example/")).toBe("/signin/?next=%2F");
+  });
+
+  it("no page for visitors offers only one way to sign in", () => {
+    const root = new URL("../", import.meta.url);
+    const admin = ["externalEvents.js", "funnelDashboard.js"]; // organizers only
+    for (const f of fs.readdirSync(new URL("assets/js/", root)).filter((f) => f.endsWith(".js") && f !== "signIn.js" && !admin.includes(f))) {
+      expect(fs.readFileSync(new URL("assets/js/" + f, root), "utf8"), f).not.toMatch(/signInWithOAuth|Sign in with Google/);
+    }
+    for (const f of ["index.html", "card/index.html", "events/event.html", "join/index.html", "messages/index.html"]) {
+      expect(fs.readFileSync(new URL(f, root), "utf8"), f).not.toContain("Sign in with Google");
     }
   });
 

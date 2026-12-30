@@ -20,6 +20,21 @@ export function safeNext(value, origin = globalThis.location?.origin || "https:/
   }
 }
 
+/** The sign-in page, coming back to this path afterwards. */
+export function signInPath(next) {
+  return "/signin/?next=" + encodeURIComponent(safeNext(next));
+}
+
+/**
+ * Every "Sign in" button leads here, so people can pick the way they already
+ * use. A button for one provider gives everyone else a second account.
+ */
+export function goToSignIn(next = location.pathname + location.search) {
+  // Coming back with the Back button: start fresh, not with a disabled button.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }, { once: true });
+  location.assign(signInPath(next));
+}
+
 /** Start signing in with a provider, coming back to `redirectTo` (a full URL on this site). */
 export async function signIn(provider, redirectTo = globalThis.location?.href) {
   if (!SIGN_IN_PROVIDERS.includes(provider)) throw new Error("Unsupported sign-in provider.");
