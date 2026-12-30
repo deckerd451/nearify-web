@@ -8,7 +8,7 @@ import {
   excludeOwnProfile,
 } from "./connectionState.js";
 import { loadState, vaultLink } from "./handshake/store.js?v=20261230-signout1";
-import { directPeople, privatePeople, mergePeople } from "./people/oneList.js?v=20261221-standard1";
+import { directPeople, privatePeople, mergePeople } from "./people/oneList.js?v=20261230-met1";
 
 function getInitials(name) {
   if (!name) return "?";

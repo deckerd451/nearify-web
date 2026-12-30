@@ -2,18 +2,19 @@ import { goToSignIn } from "./signIn.js?v=20261230-signin1";
 import { renderClubhouseReturn } from './clubhouseEvent.js?v=20261221-event2';
 import {showEventGoalSummary,toggleEventGoalPicker} from './eventGoalSummary.js?v=20261114-compact1';
 import {withCleanDescription,descriptionParts,plainDescription} from './eventText.js?v=20261230-past1';
-import {hasEnded,isHappening} from './eventTime.js?v=20261230-past1';
+import {hasEnded,isHappening} from './eventTime.js?v=20261230-met1';
 import {focusEventPreparation} from './eventPreparationEntry.js?v=20261114-prepare1';
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { setCurrentEventId } from "./appState.js";
-import { fetchIntelligence, renderIntelligenceInto } from "./intelligence.js?v=20261230-past1";
+import { fetchIntelligence } from "./intelligence.js?v=20261230-past2";
+import { nextEvent, privatePeopleMetAt, readPrivatePeople, renderNextEvent, renderPeopleMet } from "./pastEvent.js?v=20261230-past2";
 import { getMyProfileId } from "./personalConnect.js?v=20261221-oneqr1";
 import { trackPageView, wireAppCtaTracking } from "./analytics.js?v=20261105-funnel1";
 import { trackGuestFunnel } from "./guestFunnel.js";
 import { patchAppStoreLinks } from "./config.js";
 import { escapeHtml } from "./utils.js";
 import { logger } from "./logger.js";
-import { canManageEvent } from "./events.js";
+import { canManageEvent, fetchPublicEvents } from "./events.js";
 import { fetchIsAdmin } from "./adminAccess.js";
 import { loadOrganizerInsights } from "./organizerInsights.js";
 import { renderShareButton, buildEventShareUrl, buildEventShareText } from "./share.js?v=20261118-brief1";
@@ -682,14 +683,30 @@ async function loadIntelligence(event) {
 
   if (!intelContainer) return;
 
+  const [recorded, mine] = await Promise.all([
+    fetchIntelligence(event.id).then(({ data }) => data || []).catch((err) => {
+      logger.error("[EventDetail] intelligence load error:", err);
+      return null;
+    }),
+    readPrivatePeople({ rpc: (name, params) => supabase.rpc(name, params), userId: currentUser.id })
+      .catch(() => ({ people: {}, locked: false })),
+  ]);
+  renderPeopleMet(intelContainer, {
+    privateRows: privatePeopleMetAt(mine.people, event.id), locked: mine.locked, recorded, eventId: event.id,
+  });
+}
+
+/** After an event is over: the next one, with Join. */
+async function loadNextEvent(event) {
+  const container = document.getElementById("eventNextSection");
+  if (!container) return;
   try {
-    const { data, isAuthenticated } = await fetchIntelligence(event.id);
-    renderIntelligenceInto(intelContainer, data, { eventId: event.id, isAuthenticated });
+    const next = nextEvent(await fetchPublicEvents(), event.id);
+    const profileId = next && currentUser ? await getMyProfileId().catch(() => null) : null;
+    const joined = profileId ? await getOwnEventAttendance(next.id, profileId) : false;
+    renderNextEvent(container, next, { joined, join: profileId ? () => recordAttendance(next.id) : null });
   } catch (err) {
-    logger.error("[EventDetail] intelligence load error:", err);
-    intelContainer.innerHTML =
-      '<p style="color:#f87171; text-align:center; padding:24px 0;">Couldn’t load who you met. Please refresh.</p>';
-    intelContainer.style.display = "";
+    logger.warn("[EventDetail] next event:", err);
   }
 }
 
@@ -1570,6 +1587,7 @@ async function populatePage(event) {
 
     await loadAttendeeDiscovery(event.id, true);
     await loadIntelligence(event);
+    await loadNextEvent(event);
   } else {
     // Event poster tools are admin-only; render/reveal only after the
     // server-backed admin check resolves GRANTED (fails closed otherwise).

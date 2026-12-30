@@ -6542,8 +6542,18 @@ body.cc-page .cc-event-actions .btn.secondary:hover {
 .cc-landing-hero-actions .cc-google-btn:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
 
 /* Past event: a short record, without the spacing of a page you prepare with. */
-.event-page.event-past .event-section { padding-top: 20px; padding-bottom: 20px; }
-.event-page.event-past .event-hero { padding-bottom: 12px; }
-.event-page.event-past #eventPlanPeopleItem { border-top: 0; padding-top: 0; margin-top: 0; }
-.event-page.event-past #eventMomentum:empty { display: none; }
+.event-past .event-page .event-section { padding-top: 20px; padding-bottom: 20px; }
+.event-past .event-page .event-hero { padding-bottom: 12px; }
+.event-past .event-page #eventPlanPeopleItem { border-top: 0; padding-top: 0; margin-top: 0; }
+.event-past .event-page #eventMomentum:empty { display: none; }
 .event-page .event-summary-preview-text a { color: var(--color-accent, #a78bfa); }
+.past-met-card { color: inherit; text-decoration: none; align-items: center; }
+.past-met-card:focus-visible { outline: 2px solid var(--color-accent, #a78bfa); outline-offset: 3px; }
+.past-met-private, .past-met-note, .past-next-meta, .past-next-status { color: var(--color-text-muted, #8fa0b8); font-size: 13px; line-height: 1.5; margin: 4px 0 0; }
+.past-met-note { max-width: 860px; margin: 16px auto 0; font-size: 14px; }
+.past-met-note a { color: var(--color-accent, #a78bfa); }
+.past-next-card { max-width: 860px; margin: 0 auto; padding: 18px 20px; background: var(--color-surface); border-radius: var(--radius-md); }
+.past-next-name { color: inherit; font-size: 18px; font-weight: 700; text-decoration: none; }
+.past-next-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.past-next-status:empty { display: none; }
+#eventIntelContainer .attendee-discovery-grid + .intel-cards { margin-top: 14px; }
