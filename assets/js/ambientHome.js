@@ -1,10 +1,13 @@
 import {supabase,getSessionCached} from './supabaseClient.js';
 import {followUpRpc} from './followUpService.js?v=20261106-permissions2';
+import {hasEnded} from './eventTime.js?v=20261230-past1';
 import {chooseAmbientHome,previewHomeContext} from './ambientHomePolicy.js?v=20261114-value1';
 const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
 export function mountAmbientHome(){
  const root=document.getElementById('ambientHome');if(!root)return {setEvents(){}};
- let epoch=0,active=true,busy=false,actor=null,profile=null,snapshot=null,events=[],pendingEvents=null;
+ let epoch=0,active=true,busy=false,actor=null,profile=null,snapshot=null,events=null,pendingEvents=null;
+ // null: the dashboard hasn't said yet which events are coming. Don't show "nothing to do" before it has.
+ let giveUp=null;
  const link=(text,href)=>{const a=el('a',text);a.href=href;a.className='btn primary';return a;};
  const profileHref=id=>'/profile.html?id='+encodeURIComponent(id)+'&from=connections';
  function makeCard(kind,eyebrow,title){
@@ -27,8 +30,9 @@ export function mountAmbientHome(){
  }
  function render(){
   if(!active||!snapshot)return;
-  const event=events.filter(x=>x?.starts_at&&(Date.parse(x.ends_at)||Date.parse(x.starts_at)+3*3600000)>Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
+  const event=(events||[]).filter(x=>x?.starts_at&&!hasEnded(x)).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
   const action=chooseAmbientHome({...snapshot,event,now:Date.now()});
+  if(action.kind==='idle'&&events===null){if(root.dataset.homeState!=='loading'||root.hidden)renderLoading();giveUp??=setTimeout(()=>{giveUp=null;if(events===null){events=[];render();}},8000);return;}
   const person=action.person;
   const name=snapshot.people?.find(x=>x.profile_id===person?.profile_id)?.name||person?.name||'this person';
   let card;
@@ -67,9 +71,7 @@ export function mountAmbientHome(){
   }else if(action.kind==='idle'){
    card=makeCard('idle','Start a conversation','Make your next hello easier');
    detail(card,'Meeting someone? Show them your code. You’re only connected if you both say yes.');
-   const findEvent=link('Find an event','/events/index.html');
-   findEvent.className='home-value-secondary';
-   actions(card,findEvent);
+   actions(card,link('Show my QR','/handshake/?show=qr'),link('Find an event','/events/index.html'));
   }else{
    card=makeCard('unavailable','Your saved people','Pick up a connection');
    detail(card,'We couldn’t check all your activity. You can still open your saved people.');
@@ -82,7 +84,7 @@ export function mountAmbientHome(){
   try{
    const {data}=await getSessionCached();if(!active||version!==epoch)return;
    const owner=data?.session?.user?.id;if(!owner){root.hidden=true;root.replaceChildren();snapshot=null;return;}
-   if(actor!==owner){actor=owner;events=[];snapshot=null;renderLoading();}
+   if(actor!==owner){actor=owner;events=null;snapshot=null;renderLoading();}
    const results=await Promise.allSettled([followUpRpc(supabase,'web_inbox'),followUpRpc(supabase,'ambient_contexts'),followUpRpc(supabase,'ambient_home_extras'),followUpRpc(supabase,'get_saved_people'),followUpRpc(supabase,'current_profile_id')]);
    if(!active||version!==epoch)return;
    const value=i=>results[i].status==='fulfilled'?results[i].value:null;
@@ -91,12 +93,13 @@ export function mountAmbientHome(){
   }catch{if(active&&version===epoch){snapshot={ready:false};render();}}
   finally{busy=false;}
  }
- const clear=()=>{epoch++;root.hidden=true;root.replaceChildren();snapshot=null;events=[];pendingEvents=null;profile=null;actor=null;};
+ const hide=()=>{epoch++;clearTimeout(giveUp);giveUp=null;root.hidden=true;root.replaceChildren();snapshot=null;events=null;profile=null;actor=null;};
+ const clear=()=>{hide();pendingEvents=null;};
  const auth=supabase.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'||(actor&&session?.user?.id!==actor)){clear();}
   if(session?.user)setTimeout(refresh,0);
  });
- const visibility=()=>{if(document.hidden)clear();else refresh();};document.addEventListener('visibilitychange',visibility);
+ const visibility=()=>{if(document.hidden)hide();else refresh();};document.addEventListener('visibilitychange',visibility);
  const timer=setInterval(refresh,30000);refresh();
  window.addEventListener('pagehide',()=>{active=false;clear();clearInterval(timer);auth.data.subscription.unsubscribe();document.removeEventListener('visibilitychange',visibility);},{once:true});
  return {setEvents(rows,ownerProfile){

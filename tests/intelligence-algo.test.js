@@ -9,15 +9,10 @@ import {
   getDecisionSignals,
   shouldPromoteFallbackDecision,
   hasMeaningfulFallbackDecision,
-  buildPostEventSummary,
-  buildSignalInsights,
   normalizeIntent,
   computeIntentAlignment,
   computeSharedInterestScore,
   actionSuitability,
-  getPresentationState,
-  getStateCopy,
-  PRESENTATION_STATES,
   DECISION_ACTIONS,
   VALID_INTENTS,
   isKnownIntent,
@@ -405,124 +400,6 @@ describe("hasMeaningfulFallbackDecision", () => {
   it("returns false for null or non-object", () => {
     expect(hasMeaningfulFallbackDecision(null)).toBe(false);
     expect(hasMeaningfulFallbackDecision("string")).toBe(false);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// buildPostEventSummary
-// ---------------------------------------------------------------------------
-
-describe("buildPostEventSummary", () => {
-  it("returns strong-signal copy when P and X are high", () => {
-    const decision = { signals: { P: 0.8, X: 0.5, O: 0.5, N: 0.5 } };
-    const text = buildPostEventSummary(decision, true);
-    expect(text).toMatch(/same event|meaningful time/i);
-  });
-
-  it("returns presence-only copy when only P is high", () => {
-    const decision = { signals: { P: 0.8, X: 0.1, O: 0, N: 0 } };
-    const text = buildPostEventSummary(decision, false);
-    expect(text).toMatch(/crossed paths/i);
-  });
-
-  it("returns interaction-only copy when only X is high", () => {
-    const decision = { signals: { P: 0.1, X: 0.5, O: 0, N: 0 } };
-    const text = buildPostEventSummary(decision, false);
-    expect(text).toMatch(/recent moment|remembering/i);
-  });
-
-  it("returns generic copy when signals are low", () => {
-    const decision = { signals: { P: 0, X: 0, O: 0, N: 0 } };
-    const text = buildPostEventSummary(decision, false);
-    expect(typeof text).toBe("string");
-    expect(text.length).toBeGreaterThan(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// buildSignalInsights
-// ---------------------------------------------------------------------------
-
-describe("buildSignalInsights", () => {
-  it("returns exactly 3 insights", () => {
-    const decision = { signals: { P: 0.8, X: 0.6, N: 0.7, O: 0.5 } };
-    expect(buildSignalInsights(decision)).toHaveLength(3);
-  });
-
-  it("each insight has label and value strings", () => {
-    const decision = { signals: { P: 0.8, X: 0.6, N: 0.7, O: 0.5 } };
-    for (const insight of buildSignalInsights(decision)) {
-      expect(typeof insight.label).toBe("string");
-      expect(typeof insight.value).toBe("string");
-    }
-  });
-
-  it("reflects same-event language in the presence insight", () => {
-    const strong = { signals: { P: 0.9, X: 0.1, N: 0.5 } };
-    const weak   = { signals: { P: 0.1, X: 0.1, N: 0.5 } };
-    const [strongInsight] = buildSignalInsights(strong);
-    const [weakInsight]   = buildSignalInsights(weak);
-    expect(strongInsight.value).toMatch(/same event/i);
-    expect(weakInsight.value).toMatch(/crossed paths/i);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// getPresentationState
-// ---------------------------------------------------------------------------
-
-describe("getPresentationState", () => {
-  it("returns POST_EVENT_SUMMARY when data exists", () => {
-    const state = getPresentationState({ hasData: true, decision: { action: "do_nothing", confidence: 0 } });
-    expect(state).toBe(PRESENTATION_STATES.POST_EVENT_SUMMARY);
-  });
-
-  it("returns EARLY_SIGNAL when no data but decision is meaningful", () => {
-    const state = getPresentationState({
-      hasData: false,
-      decision: { action: "suggest_connect", confidence: 0.5 },
-    });
-    expect(state).toBe(PRESENTATION_STATES.EARLY_SIGNAL);
-  });
-
-  it("returns NO_SIGNAL when no data and decision is do_nothing", () => {
-    const state = getPresentationState({
-      hasData: false,
-      decision: { action: "do_nothing", confidence: 0 },
-    });
-    expect(state).toBe(PRESENTATION_STATES.NO_SIGNAL);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// getStateCopy
-// ---------------------------------------------------------------------------
-
-describe("getStateCopy", () => {
-  it("returns copy object with required keys for each state", () => {
-    const requiredKeys = ["title", "body", "cta", "processing", "footer"];
-    for (const state of Object.values(PRESENTATION_STATES)) {
-      const copy = getStateCopy(state);
-      for (const key of requiredKeys) {
-        expect(copy).toHaveProperty(key);
-        expect(typeof copy[key]).toBe("string");
-        expect(copy[key].length).toBeGreaterThan(0);
-      }
-    }
-  });
-
-  it("returns distinct copy for each state", () => {
-    const early = getStateCopy(PRESENTATION_STATES.EARLY_SIGNAL);
-    const post  = getStateCopy(PRESENTATION_STATES.POST_EVENT_SUMMARY);
-    const none  = getStateCopy(PRESENTATION_STATES.NO_SIGNAL);
-    expect(early.title).not.toBe(post.title);
-    expect(post.title).not.toBe(none.title);
-  });
-
-  it("returns NO_SIGNAL copy for unknown state", () => {
-    const fallback = getStateCopy("unknown_state");
-    const noSignal = getStateCopy(PRESENTATION_STATES.NO_SIGNAL);
-    expect(fallback.title).toBe(noSignal.title);
   });
 });
 

@@ -1,33 +1,12 @@
 import { goToSignIn } from "./signIn.js?v=20261230-signin1";
 import { renderClubhouseReturn } from './clubhouseEvent.js?v=20261221-event2';
 import {showEventGoalSummary,toggleEventGoalPicker} from './eventGoalSummary.js?v=20261114-compact1';
-import {withCleanDescription} from './eventText.js?v=20261116-1';
+import {withCleanDescription,descriptionParts,plainDescription} from './eventText.js?v=20261230-past1';
+import {hasEnded,isHappening} from './eventTime.js?v=20261230-past1';
 import {focusEventPreparation} from './eventPreparationEntry.js?v=20261114-prepare1';
-// Render the limited Markdown used in imported event descriptions without HTML injection.
-// Text stays textContent; only **bold** markers and line breaks become DOM nodes.
-function renderEventDescription(target, value) {
-  if (!target) return;
-  const source = String(value ?? "");
-  target.replaceChildren();
-  const lines = source.split(/\r?\n/);
-  lines.forEach((line, lineIndex) => {
-    if (lineIndex) target.appendChild(document.createElement("br"));
-    const parts = line.split(/(\*\*[^*\n]+\*\*)/g);
-    parts.forEach((part) => {
-      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-        const strong = document.createElement("strong");
-        strong.textContent = part.slice(2, -2);
-        target.appendChild(strong);
-      } else if (part) {
-        target.appendChild(document.createTextNode(part));
-      }
-    });
-  });
-}
-
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { setCurrentEventId } from "./appState.js";
-import { fetchIntelligence, fetchEventMeta, renderIntelligenceInto } from "./intelligence.js";
+import { fetchIntelligence, renderIntelligenceInto } from "./intelligence.js?v=20261230-past1";
 import { getMyProfileId } from "./personalConnect.js?v=20261221-oneqr1";
 import { trackPageView, wireAppCtaTracking } from "./analytics.js?v=20261105-funnel1";
 import { trackGuestFunnel } from "./guestFunnel.js";
@@ -173,6 +152,28 @@ async function persistIntent(intent) {
     setIntentStatus("Saved — Nearify will use this in the app.");
   }
   setTimeout(() => setIntentStatus(""), 3000);
+}
+
+// Links and bold in imported descriptions become elements; everything else stays text.
+function renderEventDescription(target, value) {
+  target.replaceChildren();
+  String(value ?? "").split(/\r?\n/).forEach((line, i) => {
+    if (i) target.append(document.createElement("br"));
+    for (const { text, href, bold } of descriptionParts(line)) {
+      if (href) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer nofollow";
+        a.textContent = text;
+        target.append(a);
+      } else if (bold) {
+        const strong = document.createElement("strong");
+        strong.textContent = text;
+        target.append(strong);
+      } else target.append(text);
+    }
+  });
 }
 
 function renderMetaGrid(event, isPast) {
@@ -668,7 +669,7 @@ async function loadIntelligence(event) {
   if (!currentUser) {
     if (signInDesc) {
       signInDesc.textContent =
-        `Sign in to see who you met at ${event.name} and remember why each connection may matter.`;
+        `Sign in to see who you met at ${event.name}.`;
     }
     if (signInGate) signInGate.style.display = "";
 
@@ -682,15 +683,12 @@ async function loadIntelligence(event) {
   if (!intelContainer) return;
 
   try {
-    const [{ data, fallbackDecision, isAuthenticated }, eventMeta] = await Promise.all([
-      fetchIntelligence(event.id),
-      fetchEventMeta(event.id),
-    ]);
-    renderIntelligenceInto(intelContainer, data, eventMeta, fallbackDecision, { eventId: event.id, isAuthenticated });
+    const { data, isAuthenticated } = await fetchIntelligence(event.id);
+    renderIntelligenceInto(intelContainer, data, { eventId: event.id, isAuthenticated });
   } catch (err) {
     logger.error("[EventDetail] intelligence load error:", err);
     intelContainer.innerHTML =
-      '<p style="color:#f87171; text-align:center; padding:24px 0;">Could not load your report. Please refresh.</p>';
+      '<p style="color:#f87171; text-align:center; padding:24px 0;">Couldn’t load who you met. Please refresh.</p>';
     intelContainer.style.display = "";
   }
 }
@@ -1109,7 +1107,7 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
   // Never fetch a roster for guests or non-attendees, even for display gating.
   const attendees = isFullAccess ? await fetchEventAttendees(eventId) : [];
   // This count is opt-in discovery participation, NOT total event attendance.
-  renderMomentumIndicator(attendees, isPast);
+  if (!isPast) renderMomentumIndicator(attendees);
 
   const connections = (!isPast && isFullAccess) ? await fetchMyConnections() : [];
   renderWhyAttend([]); // An opted-in listing does not establish future attendance.
@@ -1122,6 +1120,13 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
   const peopleCopy = document.getElementById("eventPlanPeopleCopy");
   const discoverySection=document.getElementById("attendeeDiscoverySection");
   if(discoverySection)discoverySection.style.display="";
+  if (!isFullAccess && isPast) {
+    if (peopleCopy) peopleCopy.textContent = currentUser
+      ? "Only people who joined this event can see who else did."
+      : "If you joined this event, sign in to see who else did.";
+    if (discoverySection) discoverySection.style.display = "none";
+    return;
+  }
   if (!isFullAccess) {
     if (peopleCopy) peopleCopy.textContent = currentUser
       ? "Join this event to discover people who choose to be visible."
@@ -1146,7 +1151,12 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
     return;
   }
   if (!attendees.some((attendee) => attendee.profileId !== myProfileId)) {
-    if (peopleCopy) peopleCopy.textContent = "No other people who joined have opted into discovery yet. You can still connect in person using Nearify QR codes.";
+    if (peopleCopy) peopleCopy.textContent = isPast
+      ? "Nobody else who joined chose to be visible."
+      : "No other people who joined have opted into discovery yet. You can still connect in person using Nearify QR codes.";
+    // What is left inside is this person's own choice to be visible.
+    const summary = discoverySection?.querySelector("summary");
+    if (isPast && summary) summary.textContent = "Your visibility";
     return;
   }
   if (grid) {
@@ -1172,7 +1182,7 @@ async function loadAttendeeDiscovery(eventId, isPast = false) {
 /** Signed-in attendees get a link to their one QR (short-lived, /handshake/). */
 async function renderPersonalConnectSection(eventId) {
   const section = document.getElementById("personalConnectSection");
-  if (!section || !eventId) return;
+  if (!section || !eventId || hasEnded(currentEvent)) return;
   try {
     if (await getMyProfileId()) section.style.display = "";
   } catch (error) {
@@ -1358,7 +1368,7 @@ function injectJsonLd(event, isPast) {
     "@context": "https://schema.org",
     "@type": "Event",
     "name": event.name,
-    "description": event.description || `Discover people who joined ${event.name} and opted in to connect.`,
+    "description": plainDescription(event.description) || `Discover people who joined ${event.name} and opted in to connect.`,
     "url": `https://nearify.org/events/event.html?slug=${encodeURIComponent(event.slug || event.id)}`,
     "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
     "eventStatus": "https://schema.org/EventScheduled",
@@ -1433,7 +1443,7 @@ function buildMomentumLine(attendees) {
   return { count, flavor };
 }
 
-function renderMomentumIndicator(attendees, isPast) {
+function renderMomentumIndicator(attendees) {
   const el = document.getElementById("eventMomentum");
   if (!el) return;
 
@@ -1441,12 +1451,12 @@ function renderMomentumIndicator(attendees, isPast) {
   if (!momentum) return;
 
   // This is the consented roster size, not the total event attendance.
-  const countText = isPast
-    ? `${momentum.count} opted-in people who joined`
+  const countText = momentum.count === 1
+    ? "1 person who joined and opted into discovery"
     : `${momentum.count} people who joined and opted into discovery`;
 
   let html = `<span class="momentum-count">${escapeHtml(countText)}</span>`;
-  if (momentum.flavor && !isPast) {
+  if (momentum.flavor) {
     html += `<span class="momentum-flavor">${escapeHtml(momentum.flavor)}</span>`;
   }
 
@@ -1455,7 +1465,7 @@ function renderMomentumIndicator(attendees, isPast) {
 }
 
 async function populatePage(event) {
-  const isPast = !!(event.starts_at && new Date(event.starts_at) < new Date());
+  const isPast = hasEnded(event);
 
   // SEO
   injectJsonLd(event, isPast);
@@ -1472,7 +1482,7 @@ async function populatePage(event) {
     if (el) el.setAttribute("content", val);
   };
 
-  const ogDescription = event.description
+  const ogDescription = plainDescription(event.description)
     || `Join ${event.name}${event.location ? ` at ${event.location}` : ""} — discover and connect with attendees in real time.`;
 
   setMeta('meta[property="og:title"]', `${event.name} | Nearify`);
@@ -1494,7 +1504,7 @@ async function populatePage(event) {
   const titleEl = document.getElementById("eventTitle");
   const subheadEl = document.getElementById("eventSubhead");
 
-  if (kickerEl) kickerEl.textContent = isPast ? "Past Event" : "Nearify Event";
+  if (kickerEl) kickerEl.textContent = isPast ? "Past Event" : isHappening(event) ? "Happening now" : "Nearify Event";
   if (titleEl) titleEl.textContent = event.name;
   if (subheadEl) {
     // Keep the top summary concise: a short tagline, NOT the full description.
@@ -1504,6 +1514,7 @@ async function populatePage(event) {
       : "Meet in person. Save the connections you want to keep.";
   }
 
+  document.body.classList.toggle("event-past", isPast);
   document.body.classList.toggle("event-guest", !currentUser && !isPast);
   renderMetaGrid(event, isPast);
   renderSummaryPreview(event);
@@ -1547,7 +1558,11 @@ async function populatePage(event) {
     if (goalItem) goalItem.style.display = "none";
     if (atEventItem) atEventItem.style.display = "none";
     if (planHeading) planHeading.textContent = "Who joined";
-    if (peopleTitle) peopleTitle.textContent = "People who joined";
+    if (peopleTitle) peopleTitle.hidden = true; // the section heading already says it
+    // Everything about getting ready, or meeting someone there, is over.
+    for (const el of [document.querySelector(".event-prep-intro"), document.getElementById("eventNetworkNotesDisclosure")]) {
+      if (el) el.hidden = true;
+    }
     if (peopleCopy) peopleCopy.textContent = "People who joined this event and chose to be discoverable.";
 
     const heroEl = document.querySelector(".event-hero");

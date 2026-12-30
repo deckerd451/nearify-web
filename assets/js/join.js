@@ -28,7 +28,7 @@ import { computeIntentAlignment } from "./intelligence-algo.js";
 import { connectGhostToProfile } from "./ghostConnection.js?v=20261106-save2";
 import { trackAppCtaClick, trackFunnelEvent } from "./analytics.js?v=20261105-funnel1";
 import { escapeHtml, copyText } from "./utils.js";
-import { withCleanDescription } from "./eventText.js?v=20261116-1";
+import { withCleanDescription } from "./eventText.js?v=20261230-past1";
 import { logger } from "./logger.js";
 import { pollingCoordinator } from "./pollingCoordinator.js";
 import { createQrDecoder } from "./qrScanner.js";

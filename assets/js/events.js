@@ -10,7 +10,7 @@
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { dedupeRequest } from "./supabaseLoad.js";
 import { logger } from "./logger.js";
-import { withCleanDescription } from "./eventText.js?v=20261116-1";
+import { withCleanDescription } from "./eventText.js?v=20261230-past1";
 
 // ---- Profile resolution (cached per session) ----
 
@@ -82,7 +82,7 @@ export async function fetchPublicEvents() {
   logger.log("[SupabaseLoad] event read deduped", key);
   const { data, error } = await dedupeRequest(`events:${key}`, () => supabase
     .from("events")
-    .select("id, name, slug, location, starts_at, description, created_at")
+    .select("id, name, slug, location, starts_at, ends_at, description, created_at")
     .is("deleted_at", null)
     .order("starts_at", { ascending: true, nullsFirst: false })
     .limit(50));
