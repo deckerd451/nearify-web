@@ -3,19 +3,35 @@
  * each other. Introductions need both people to say yes.
  * All text is set with textContent; nothing from a card is parsed as HTML.
  */
-import * as P from "./protocol.js?v=20261221-oneqr1";
+import * as P from "./protocol.js?v=20261230-met1";
 import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
-import { browserSaved, clearBrowserSaved, connectAccount, accountUnreachable } from "./account.js?v=20261229-weaksignal1";
+import { browserSaved, clearBrowserSaved, connectAccount, accountUnreachable } from "./account.js?v=20261230-met1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261230-signout1";
 import { createVaultSync } from "./vaultSync.js?v=20261230-newcode1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
 import { exportState, importState, mergeContent, normalizeRecoveryCode } from "./vault.js?v=20261221-vault1";
+import { metAt } from "../eventTime.js?v=20261230-met1";
 import { codeMatches, lossWarning } from "./recovery.js?v=20261221-keep1";
 import { accountLine } from "../signIn.js?v=20261222-oneaccount1";
 
 const $ = (id) => document.getElementById(id);
+
+// ── Where you met ────────────────────────────────────────────────────────────
+let joinedEvents = [];
+const notThere = new Set(); // pubs whose suggested event was removed before connecting
+
+/** Where to note that I met this person: the event I joined that was on at `time`. */
+const metSuggestion = (pub, time) => (notThere.has(pub) ? null : metAt(joinedEvents, time));
+
+function metRow(pub, time) {
+  const met = metSuggestion(pub, time);
+  if (!met) return null;
+  return el("div", { class: "hs-met" },
+    el("p", { class: "hs-note", text: `Met at ${met.name}. Only you can see this.` }),
+    el("button", { type: "button", class: "hs-link", text: "Remove", "aria-label": `Remove ${met.name}`, on: { click: () => { notThere.add(pub); render(); } } }));
+}
 let state;
 let pendingInvite = null;
 let inviteLink = "";
@@ -394,11 +410,13 @@ function personRow(pub, person) {
     const name = person.card.name;
     const connect = (wanted) => act(async () => {
       const withAccount = await confirmAccountWith(person, wanted);
-      await P.acceptRequest(state, mailbox, pub, Date.now(), withAccount ? { profile: accountProfile.id } : {});
+      await P.acceptRequest(state, mailbox, pub, Date.now(), { ...(withAccount ? { profile: accountProfile.id } : {}), met: metSuggestion(pub, person.since) });
       count("connected");
       if (!withAccount) await keepPrivatePeopleSafe();
       say(withAccount ? `You and ${name} are connected. It shows on both your Nearify accounts in a moment.` : `You and ${name} are connected privately.`);
     });
+    const where = metRow(pub, person.since);
+    if (where) row.append(where);
     actions.append(
       el("button", { type: "button", class: "hs-btn hs-btn-primary", text: "Connect", on: { click: () => connect(true) } }),
       button("Not now", async () => P.forget(state, pub), "Forgotten. They aren't told."),
@@ -418,7 +436,7 @@ function personRow(pub, person) {
     row.prepend(el("p", { class: "hs-kicker", text: `Waiting for ${person.card.name} to say yes` }));
     actions.append(button("Cancel", async () => P.forget(state, pub), "Cancelled."));
   } else {
-    row.prepend(el("p", { class: "hs-kicker", text: person.via ? `Introduced by ${person.via.name}` : "Met in person" }));
+    row.prepend(el("p", { class: "hs-kicker", text: person.via ? `Introduced by ${person.via.name}` : person.met ? `Met at ${person.met.name}` : "Met in person" }));
     removeRow = el("div", { class: "hs-actions hs-remove-row" }, el("button", { type: "button", class: "hs-link", text: "Remove", on: { click: () => {
       if (!confirm(`Remove ${person.card.name}? They aren't told, and they can no longer reach you here.`)) return;
       act(async () => P.forget(state, pub), `Removed ${person.card.name}. They weren't told.`);
@@ -745,6 +763,7 @@ function render() {
       : mustUnlockFirst() ? "Unlock above, then connect" : "Make my card and connect";
     $("hsInviteGo").disabled = !ready && mustUnlockFirst();
     $("hsInvitePrivateRow").hidden = !ready || !canUpgrade();
+    $("hsInviteMet").replaceChildren(...[metRow(pendingInvite.pub, Date.now())].filter(Boolean));
   }
   if (!ready) return;
   $("hsMyName").textContent = state.me.card.name;
@@ -900,7 +919,7 @@ async function start() {
       newInvite();
       if (pendingInvite) {
         const invite = pendingInvite;
-        await P.answerInvite(state, mailbox, invite, Date.now(), inviteOptions());
+        await P.answerInvite(state, mailbox, invite, Date.now(), { ...inviteOptions(), met: metSuggestion(invite.pub, Date.now()) });
         pendingInvite = null;
         say(`Sent. You'll be connected when ${invite.card.name} says yes.`);
       }
@@ -911,7 +930,7 @@ async function start() {
     const invite = pendingInvite;
     act(async () => {
       const options = inviteOptions(privately);
-      await P.answerInvite(state, mailbox, invite, Date.now(), options);
+      await P.answerInvite(state, mailbox, invite, Date.now(), { ...options, met: metSuggestion(invite.pub, Date.now()) });
       pendingInvite = null;
       if (!options.profile) await keepPrivatePeopleSafe();
     }, `Sent. You'll be connected when ${invite.card.name} says yes.`);
@@ -989,6 +1008,8 @@ async function start() {
       refreshVault();
     }
     accountProfile = await account.profile().catch(() => null);
+    // Not awaited: connecting never waits for the event suggestion.
+    if (accountProfile?.id) account.joinedEvents(accountProfile.id).then((events) => { joinedEvents = events; render(); }).catch(() => {});
     if (accountProfile?.name) {
       const canonical = { name: accountProfile.name, building: accountProfile.building || "", avatar_url: accountProfile.avatar_url || "", profile_url: accountProfile.profile_url || "" };
       $("hsName").value = canonical.name;
