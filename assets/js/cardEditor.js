@@ -4,6 +4,7 @@
  * Reads and updates only the signed-in person's own profile row, through the
  * existing "users can update their own profile" policy.
  */
+import { goToSignIn } from "./signIn.js?v=20261230-signin1";
 import { supabase, getSessionCached } from "./supabaseClient.js";
 import { logger } from "./logger.js";
 import { CARD_FIELD_MAX, cleanCardText, renderCardFacts } from "./profileCard.js?v=20261118-card1";
@@ -52,20 +53,12 @@ function showIdentity(profile) {
   }
 }
 
-async function signIn() {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin + "/card/" },
-  });
-  if (error) logger.error("[Card] sign-in failed:", error);
-}
-
 async function load() {
   const { data } = await getSessionCached();
   const userId = data?.session?.user?.id;
   if (!userId) {
     $("pcSignedOut").hidden = false;
-    $("pcSignIn").addEventListener("click", signIn);
+    $("pcSignIn").addEventListener("click", () => goToSignIn("/card/"));
     return;
   }
 

@@ -139,7 +139,7 @@ try{
  assert.equal(await page.locator('#messageList').innerText(),'');assert.equal(await page.locator('#messagesContent').isVisible(),false);
  await page.evaluate(()=>localStorage.setItem('signedout','1'));await page.goto(base+'/messages/');await page.locator('#messagesAuth').waitFor({state:'visible'});
  assert.equal(await page.evaluate(()=>window.calls.some(call=>call.name==='web_inbox')),false,'signed-out inbox does not read messages');
- await page.goto(profile);await page.getByRole('button',{name:'Sign in with Google',exact:true}).waitFor();
+ await page.goto(profile);await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.calls.some(call=>call.name==='web_followup_state')),false,'signed-out profile does not request contact details');
  await page.evaluate(()=>{localStorage.removeItem('signedout');localStorage.setItem('followup_status','accepted');localStorage.setItem('received_details',JSON.stringify({name:'Taylor Chen',email:'taylor@example.com'}));});
  await page.goto(profile);await page.locator('.profile-contact-options > summary').click();await page.getByRole('button',{name:'Download contact',exact:true}).waitFor();
