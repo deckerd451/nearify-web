@@ -8,7 +8,7 @@ import { encryptBackup, decryptBackup } from "./crypto.js";
 import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
 import { browserSaved, clearBrowserSaved, connectAccount, accountUnreachable } from "./account.js?v=20261229-weaksignal1";
-import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261221-vault1";
+import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261230-signout1";
 import { createVaultSync } from "./vaultSync.js?v=20261222-simple1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
 import { exportState, importState, mergeContent, normalizeRecoveryCode } from "./vault.js?v=20261221-vault1";
