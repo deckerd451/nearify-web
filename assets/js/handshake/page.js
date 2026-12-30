@@ -9,7 +9,7 @@ import { mailbox, count } from "./mailbox.js";
 import { reachActions, downloadVCard } from "../reach.js?v=20261212-contactcard3";
 import { browserSaved, clearBrowserSaved, connectAccount, accountUnreachable } from "./account.js?v=20261229-weaksignal1";
 import { loadState, saveState, deleteEverything, askToKeep, vaultLink } from "./store.js?v=20261230-signout1";
-import { createVaultSync } from "./vaultSync.js?v=20261222-simple1";
+import { createVaultSync } from "./vaultSync.js?v=20261230-newcode1";
 import { browserPasskey } from "./passkey.js?v=20261221-vault1";
 import { exportState, importState, mergeContent, normalizeRecoveryCode } from "./vault.js?v=20261221-vault1";
 import { codeMatches, lossWarning } from "./recovery.js?v=20261221-keep1";
@@ -145,7 +145,7 @@ async function addPasskey(code) {
   }
 }
 
-let codeInfo = null; // { code, needsSaving } when this device knows the recovery code
+let codeInfo = null; // { code, needsSaving } when this device knows the recovery code, { replaced } when it knew an earlier one
 
 async function refreshCodeInfo() {
   try { codeInfo = vault ? await vault.recoveryCode() : null; } catch (_) { codeInfo = null; }
@@ -340,6 +340,7 @@ function renderVault() {
       el("p", { class: "hs-note", text: "Sign in the same way on every device. Another way, like another email, is a different account." }),
       ...(vaultStatus.hasPasskey ? [] : addPasskeyForm()),
       ...(codeInfo?.code ? [el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn", text: "Show recovery code", on: { click: () => { vaultCode = { code: codeInfo.code, mustTypeBack: Boolean(codeInfo.needsSaving) }; renderVault(); window.scrollTo({ top: 0, behavior: "smooth" }); } } }))] : []),
+      ...(codeInfo?.replaced ? [el("p", { class: "hs-note", text: "The recovery code this browser knew was replaced on another device and no longer works. Use the newer one." })] : []),
       el("p", { class: "hs-note", text: lossWarning(true).replace("This is the only time we'll show it. ", "") }),
       el("div", { class: "hs-actions" }, el("button", { type: "button", class: "hs-btn hs-btn-danger", text: "Stop keeping with my account", on: { click: async () => {
         if (!confirm("Delete the copy kept with your Nearify account? Your people stay in this browser, but other devices stop syncing.")) return;
@@ -356,7 +357,7 @@ function renderVault() {
     infoParts.push(el("p", { class: "hs-note", text: "Make your card first." }));
   }
   // Don't wipe a recovery code someone is typing to add a passkey.
-  const infoView = `${kind}:${vaultStatus?.hasPasskey}:${passkeysHere}:${Boolean(state?.me)}`;
+  const infoView = `${codeInfo?.replaced ? "replaced" : ""}:${kind}:${vaultStatus?.hasPasskey}:${passkeysHere}:${Boolean(state?.me)}`;
   if (info.dataset.view === infoView && $("hsAddPasskeyCode")?.value) return;
   info.dataset.view = infoView;
   info.replaceChildren(...infoParts);

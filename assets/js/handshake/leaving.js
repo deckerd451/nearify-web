@@ -3,7 +3,7 @@
  * Mirrors the app: PrivateConnectionsService.leavingCheck (nearify-ios).
  */
 import { loadState, vaultLink, emptyForSignOut } from "./store.js?v=20261230-signout1";
-import { createVaultSync } from "./vaultSync.js?v=20261222-simple1";
+import { createVaultSync } from "./vaultSync.js?v=20261230-newcode1";
 
 export { emptyForSignOut };
 
@@ -34,7 +34,12 @@ export async function leavingCheck({ rpc, userId, load = loadState, local = vaul
   if (!userId) return { kind: "couldntCheck", count };
   // Read this browser's link without changing it: the person may still choose to stay,
   // and an unchanged link makes the next sync merge again rather than overwrite.
-  const reading = { load: () => local.load(), save: async () => {}, clear: async () => {} };
+  let copy;
+  const reading = {
+    load: async () => (copy === undefined ? (copy = await local.load()) : copy),
+    save: async (link) => { copy = link; },
+    clear: async () => { copy = null; },
+  };
   const vault = createVaultSync({ rpc, local: reading, userId });
   try {
     return await within(timeout, (async () => {
