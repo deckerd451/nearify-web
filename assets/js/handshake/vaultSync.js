@@ -49,6 +49,29 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
     await local.save({ key, version, userId, pub: content.me.pub, fingerprint: await fingerprint(content), ...code });
   }
 
+  /**
+   * Change what this device remembers, starting from what is there now, so work
+   * that began earlier can't undo a newer change. Nothing if it was removed meanwhile.
+   */
+  async function updateLink(change) {
+    const now = await link();
+    if (now) await local.save({ ...now, ...change });
+  }
+
+  /**
+   * Another device can make a new recovery code, which ends the one remembered
+   * here. Never show a code that opens nothing. Slow, so only when it changed.
+   */
+  async function forgetReplacedCode(here, row) {
+    if (!here.recoveryCode) return;
+    const current = row.unlockers.filter((u) => u.kind === "recovery");
+    const codeSalt = current.map((u) => u.salt).join(",");
+    if (here.codeSalt === codeSalt) return;
+    const works = await V.unwrapVaultKey(current, { code: here.recoveryCode }).then(() => true, () => false);
+    if ((await link())?.recoveryCode !== here.recoveryCode) return;
+    await updateLink(works ? { codeSalt } : { codeSalt: undefined, recoveryCode: undefined, codeSaved: undefined, codeReplaced: true });
+  }
+
   /** "7K3M9QPX…" as "7K3M-9QPX-…". */
   const grouped = (code) => code.match(/.{1,4}/g).join("-");
 
@@ -68,6 +91,7 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
     /** The recovery code if this device knows it, and whether to remind to save it. */
     async recoveryCode() {
       const here = await link();
+      if (here?.codeReplaced) return { replaced: true };
       return here?.recoveryCode ? { code: here.recoveryCode, needsSaving: here.codeSaved === false } : null;
     },
 
@@ -87,6 +111,7 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
       }
       const hasPasskey = row.unlockers.some((u) => u.kind === "passkey");
       if (!here) return { kind: "locked", hasPasskey };
+      await forgetReplacedCode(here, row);
       return { kind: "linked", updatedAt: row.updated_at, hasPasskey };
     },
 
@@ -174,7 +199,7 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
           await local.clear();
           return { state, changed: false, unlinked: true, mismatch: true };
         }
-        if (!here.pub) { here.pub = accountPub; await local.save({ ...here }); }
+        if (!here.pub) { here.pub = accountPub; await updateLink({ pub: accountPub }); }
         if (row.version !== here.version) {
           content = V.mergeContent(content, theirs);
           changed = true;
@@ -183,7 +208,7 @@ export function createVaultSync({ rpc, local, passkey = null, userId, iterations
         if (!changed && print === here.fingerprint) return { state, changed: false };
         try {
           const version = await put(row.version, await V.sealContent(here.key, content), row.unlockers);
-          await local.save({ ...here, version, fingerprint: print });
+          await updateLink({ version, fingerprint: print });
           return { state: changed ? await V.importState(content) : state, changed };
         } catch (err) {
           if (!(err instanceof VaultConflict)) throw err;

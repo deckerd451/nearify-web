@@ -3,7 +3,7 @@
  * signing out removes them too: whoever uses this browser next can't see them.
  * The copy kept with the account, sealed, isn't touched.
  */
-const loadLeaving = () => import("./handshake/leaving.js?v=20261230-signout1");
+const loadLeaving = () => import("./handshake/leaving.js?v=20261230-newcode1");
 
 /** True once signed out here. False if the person chose to stay or it didn't work. */
 export async function signOutHere(supabase, { load = loadLeaving, ask = (m) => window.confirm(m), tell = (m) => window.alert(m) } = {}) {

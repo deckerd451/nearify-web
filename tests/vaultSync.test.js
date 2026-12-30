@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import * as P from "../assets/js/handshake/protocol.js";
 import { createVaultSync } from "../assets/js/handshake/vaultSync.js";
+import { newRecoveryCode, recoveryUnlocker, unwrapVaultKey } from "../assets/js/handshake/vault.js";
+import { leavingCheck } from "../assets/js/handshake/leaving.js";
 
 const FAST = 1000;
 
@@ -311,5 +313,48 @@ describe("the recovery code, kept on the device for Settings", () => {
     const tablet = device(server, "u1", passkey);
     await tablet.sync.unlockWithPasskey(null);
     expect(await tablet.sync.recoveryCode()).toBeNull();
+  });
+
+  // What "Make a recovery code" on an iPhone does (nearify-ios VaultSync.makeRecoveryCode).
+  async function replaceCode(server, old) {
+    const row = server.rows.get("u1");
+    const raw = await unwrapVaultKey(row.unlockers, { code: old });
+    const code = newRecoveryCode();
+    const others = row.unlockers.filter((u) => u.kind !== "recovery");
+    server.rows.set("u1", { ...row, version: row.version + 1, unlockers: [...others, await recoveryUnlocker(raw, code, FAST)] });
+    return code;
+  }
+
+  it("stops being shown once another device replaced it", async () => {
+    const server = fakeServer();
+    const laptop = device(server);
+    const state = await withPeople("Sam");
+    const { code: old } = await laptop.sync.setUp(state);
+    await laptop.sync.status();
+    expect(await laptop.sync.recoveryCode()).toEqual({ code: old, needsSaving: true });
+
+    const code = await replaceCode(server, old);
+    expect((await laptop.sync.status()).kind).toBe("linked");
+    expect(await laptop.sync.recoveryCode()).toEqual({ replaced: true });
+    // Syncing goes on, and the new code opens everything elsewhere.
+    state.people.p7 = { card: { name: "Kim" }, status: "connected", since: 700 };
+    await laptop.sync.sync(state);
+    const tablet = device(server);
+    expect(Object.keys((await tablet.sync.unlock(null, { code })).state.people).sort()).toEqual(["p0", "p7"]);
+    await expect(device(server).sync.unlock(null, { code: old })).rejects.toThrow();
+    // Typing the new code here is remembered again.
+    await laptop.sync.unlock(state, { code });
+    expect(await laptop.sync.recoveryCode()).toEqual({ code, needsSaving: false });
+  });
+
+  it("signing out doesn't ask to save a code that no longer works", async () => {
+    const server = fakeServer();
+    const laptop = device(server);
+    const state = await withPeople("Sam");
+    const { code: old } = await laptop.sync.setUp(state);
+    const check = () => leavingCheck({ rpc: server.rpcFor("u1"), userId: "u1", local: laptop.local, load: async () => state });
+    expect((await check()).kind).toBe("saveCodeFirst");
+    await replaceCode(server, old);
+    expect((await check()).kind).toBe("kept");
   });
 });

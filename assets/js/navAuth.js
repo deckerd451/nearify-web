@@ -1,6 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 import { fetchIsAdmin, resetAdminCache } from "./adminAccess.js";
-import { signOutHere } from "./signOut.js?v=20261230-signout1";
+import { signOutHere } from "./signOut.js?v=20261230-newcode1";
 
 // ---------------------------------------------------------------------------
 // Hamburger / nav-drawer toggle (wired here since this module loads on every page)
