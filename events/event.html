@@ -20,7 +20,7 @@
   <meta name="twitter:description" content="Know who to meet at this Nearify event, save who you met, and remember why they matter." />
   <meta name="twitter:image"      content="https://nearify.org/assets/images/og-default.png" />
 
-  <link rel="stylesheet" href="../assets/css/styles.css?v=20261230-past1" />
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20261230-past2" />
   <link rel="stylesheet" href="../assets/css/guest-flow.css?v=20261116-guestfirst1" />
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
 <link rel="stylesheet" href="../assets/css/follow-up.css?v=20261106-ambient1">
@@ -154,7 +154,7 @@
       <!-- Sign-in gate — shown when user is not authenticated -->
       <section id="eventIntelSignInGate" class="section event-section" style="display:none;">
         <div class="section-heading">
-          <h2>Who you met</h2>
+          <h2>People you met here</h2>
           <p id="eventIntelSignInDesc">Sign in to see who you met.</p>
         </div>
         <div style="text-align:center; margin-top:4px;">
@@ -289,6 +289,9 @@
     </section>
     </div><!-- /eventSections -->
 
+    <!-- Past events only: what to go to next. Filled by pastEvent.js. -->
+    <section class="section event-section" id="eventNextSection" aria-label="Next event" hidden></section>
+
     <!-- Organizer tools — admin-only. Hidden by default; eventDetail.js reveals
          the poster only after the server-backed admin check resolves GRANTED.
          Fails closed for signed-out users, non-admins, and admin-check errors. -->
@@ -341,7 +344,7 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-  <script type="module" src="../assets/js/eventDetail.js?v=20261230-past1"></script>
+  <script type="module" src="../assets/js/eventDetail.js?v=20261230-past2"></script>
   <script type="module" src="../assets/js/eventBriefPage.js?v=20261118-brief1"></script>
   <script type="module" src="../assets/js/navAuth.js?v=20261230-thisdevice1"></script>
 </body>

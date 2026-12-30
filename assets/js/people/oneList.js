@@ -35,7 +35,8 @@ export function directPeople(ownId, acceptedEdges = [], blockedEdges = [], profi
 
 const PRIVATE_STATUS = {
   connected: (p) => (p.upgrade?.state === "asked-you" ? "Wants to connect your Nearify accounts"
-    : p.via?.name ? `Introduced by ${p.via.name}` : "Met in person"),
+    : p.via?.name ? `Introduced by ${p.via.name}`
+      : p.met?.name ? `Met at ${p.met.name}` : "Met in person"),
   request: () => "Wants to connect with you",
   offered: (p) => (p.via?.name ? `${p.via.name} wants to introduce you` : "Introduction waiting"),
   sent: () => "Waiting for them to say yes",
