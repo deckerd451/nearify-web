@@ -227,3 +227,5 @@
 /* "Connect privately": a quiet alternative under Connect. */
 .hs-private-choice { margin-top: 6px; }
 .hs-private-choice .hs-note { margin-top: 2px; font-size: 13px; }
+.hs-met { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.hs-met .hs-note { margin: 0; }

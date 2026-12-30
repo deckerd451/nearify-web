@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/assets/css/scan-entry.css?v=20261105-accountfix1" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&display=swap" />
   <link rel="stylesheet" href="/assets/css/paper-card.css?v=20261118-paper1" />
-  <link rel="stylesheet" href="/assets/css/handshake.css?v=20261222-simple1" />
+  <link rel="stylesheet" href="/assets/css/handshake.css?v=20261230-met1" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -45,6 +45,7 @@
       <p class="hs-kicker">You scanned</p>
       <p class="nf-name hs-invite-name" id="hsInviteName"></p>
       <p class="hs-note">Connect so you can reach each other. They'll be asked too.</p>
+      <div id="hsInviteMet"></div>
       <button type="button" class="hs-btn hs-btn-primary" id="hsInviteGo">Connect</button>
       <div class="hs-private-choice" id="hsInvitePrivateRow" hidden>
         <button type="button" class="hs-link" id="hsInvitePrivate">Connect privately</button>
@@ -170,6 +171,7 @@
           <ul>
             <li>Your card and the people you connect with are kept only in this browser.</li>
             <li>Our server passes along sealed messages between phones. It can't read them, doesn't know whose they are, and deletes each one when it's picked up or after 7 days.</li>
+            <li>If you note the event where you met someone, it's kept with your people. The other person isn't told, and we can't see it.</li>
             <li>We never see who met whom. Nobody can find you or message you unless you've connected.</li>
             <li>Asks are sealed too. Someone two steps away never sees your name, only that someone their connection met is asking.</li>
             <li>How to reach you is never on the code people scan. It's sent, sealed, only to people you've connected with.</li>
@@ -212,6 +214,6 @@
 
   <script type="module" src="../assets/js/navAuth.js?v=20261230-thisdevice1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-  <script type="module" src="../assets/js/handshake/page.js?v=20261230-newcode1"></script>
+  <script type="module" src="../assets/js/handshake/page.js?v=20261230-met1"></script>
 </body>
 </html>

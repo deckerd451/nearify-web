@@ -19,6 +19,7 @@ import { parseReach } from "../reach.js";
 
 export const INVITE_MINUTES = 30;
 const MAX_INVITES = 5;
+const MET_NAME_MAX = 120;
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 
 export function cleanCard(card) {
@@ -41,6 +42,18 @@ export function cleanCard(card) {
 export function cleanReach(value) {
   return parseReach(String(value ?? "").replace(CONTROL, " "))?.value || "";
 }
+
+/**
+ * Where I met someone: { event, name }. Only ever kept on my side, sealed with
+ * the rest of my people. Never put in a message, so they aren't told.
+ */
+export function cleanMet(met) {
+  const event = String(met?.event ?? "").toLowerCase();
+  const name = String(met?.name ?? "").replace(CONTROL, " ").replace(/\s+/g, " ").trim().slice(0, MET_NAME_MAX).trim();
+  return PROFILE_ID.test(event) && name ? { event, name } : null;
+}
+
+const keepMet = (person) => (person?.met ? { met: person.met } : {});
 
 export function emptyState() {
   return { me: null, invites: [], people: {}, asks: { mine: {}, inbox: {}, relayed: {} }, notes: {} };
@@ -85,7 +98,7 @@ function withReach(message, state) {
 
 function connectedPerson(person, msg, now) {
   const reach = cleanReach(msg?.reach);
-  return { card: person.card, status: "connected", ...(person.via ? { via: person.via } : {}), since: now, ...(reach ? { reach } : {}), ...(person.upgrade ? { upgrade: person.upgrade } : {}) };
+  return { card: person.card, status: "connected", ...(person.via ? { via: person.via } : {}), ...keepMet(person), since: now, ...(reach ? { reach } : {}), ...(person.upgrade ? { upgrade: person.upgrade } : {}) };
 }
 
 const secrets = new Map();
@@ -131,15 +144,16 @@ export function parseInvite(hash) {
  * I scanned someone's card and want to connect. With `profile` (my Nearify
  * profile id), the request also asks to connect our Nearify accounts
  * ("Standard"); they answer both with one yes. Older clients ignore it and
- * connect privately.
+ * connect privately. `met` ({ event, name }) stays here: see cleanMet.
  */
-export async function answerInvite(state, mailbox, invite, now = Date.now(), { profile } = {}) {
+export async function answerInvite(state, mailbox, invite, now = Date.now(), { profile, met } = {}) {
   if (invite.pub === state.me.pub) throw new Error("That's your own card.");
   const existing = state.people[invite.pub];
   if (existing?.status === "connected") return existing;
   const withAccount = PROFILE_ID.test(profile || "");
   await mailbox.post(invite.r, await sealTo(invite.pub, { pub: state.me.pub, card: beforeYes(state.me.card), ...(withAccount ? { profile } : {}) }));
-  state.people[invite.pub] = { card: invite.card, status: "sent", since: now, ...(withAccount ? { upgrade: { state: "asked", at: now } } : {}) };
+  const where = cleanMet(met);
+  state.people[invite.pub] = { card: invite.card, status: "sent", since: now, ...(where ? { met: where } : {}), ...(withAccount ? { upgrade: { state: "asked", at: now } } : {}) };
   return state.people[invite.pub];
 }
 
@@ -149,14 +163,15 @@ export async function answerInvite(state, mailbox, invite, now = Date.now(), { p
  * already requested the account connection (like answerUpgrade). Without it,
  * they're told no to the accounts, and we're connected privately.
  */
-export async function acceptRequest(state, mailbox, pub, now = Date.now(), { profile } = {}) {
+export async function acceptRequest(state, mailbox, pub, now = Date.now(), { profile, met } = {}) {
   const person = state.people[pub];
   if (person?.status !== "request") return;
   const asked = person.upgrade?.state === "asked-you";
   const withAccount = asked && PROFILE_ID.test(profile || "");
   const answer = withAccount ? { profile } : asked ? { account: "no" } : {};
   await sendTo(state, mailbox, pub, withReach({ t: "accept", card: state.me.card, ...answer }, state));
-  state.people[pub] = { card: person.card, status: "connected", since: now,
+  const where = cleanMet(met);
+  state.people[pub] = { card: person.card, status: "connected", since: now, ...(where ? { met: where } : {}),
     ...(withAccount ? { upgrade: { state: "waiting", profile: person.upgrade.profile, at: now } } : {}) };
 }
 
@@ -225,7 +240,7 @@ async function applyRequest(state, mailbox, payload, now) {
     // ask is answered afterwards with the usual Make Standard steps.
     await sendTo(state, mailbox, msg.pub, withReach({ t: "accept", card: state.me.card }, state));
     const mineToo = existing.upgrade?.state === "asked";
-    state.people[msg.pub] = { card, status: "connected", since: now,
+    state.people[msg.pub] = { card, status: "connected", ...keepMet(existing), since: now,
       ...(theirAsk ? { upgrade: { ...theirAsk, mineToo } } : existing.upgrade ? { upgrade: existing.upgrade } : {}) };
     return true;
   }

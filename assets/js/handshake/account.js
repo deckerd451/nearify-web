@@ -49,6 +49,14 @@ export async function connectAccount(loadClient = () => import("../supabaseClien
         const { data: row } = await supabase.from("profiles").select("id, name, avatar_url, building").eq("user_id", userId).maybeSingle();
         return row ? { ...row, profile_url: row.id ? `https://nearify.org/profile/${encodeURIComponent(row.id)}/` : "" } : null;
       },
+      /** Events I joined, to suggest where I met someone. Asks nothing about them. */
+      async joinedEvents(profileId) {
+        const { data: rows } = await supabase.from("event_attendees").select("event_id, status").eq("profile_id", profileId);
+        const ids = [...new Set((rows || []).filter((r) => r.status !== "left").map((r) => r.event_id).filter(Boolean))];
+        if (!ids.length) return [];
+        const { data } = await supabase.from("events").select("id, name, starts_at, ends_at").in("id", ids).is("deleted_at", null);
+        return data || [];
+      },
       listSaved: () => saved.list(),
       removeSaved: (id) => saved.remove(id),
       // Make Standard (protocol.js): account connections between two profiles.
