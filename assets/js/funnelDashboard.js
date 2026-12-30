@@ -1,4 +1,4 @@
-import { signOutHere } from "./signOut.js?v=20261230-newcode1";
+import { signOutHere } from "./signOut.js?v=20261230-thisdevice1";
 import { supabase } from "./supabaseClient.js";
 import { resolveAdminAccess } from "./adminAccess.js";
 

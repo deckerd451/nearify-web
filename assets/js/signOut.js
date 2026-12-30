@@ -14,7 +14,8 @@ export async function signOutHere(supabase, { load = loadLeaving, ask = (m) => w
     const leaving = await leavingCheck({ rpc: (name, params) => supabase.rpc(name, params), userId: data?.session?.user?.id });
     const message = leavingMessage(leaving);
     if (message && !ask(message)) return false;
-    const { error } = await supabase.auth.signOut();
+    // This browser only. The default ends the person's sessions on every device.
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     // Still signed in: remove nothing.
     if (error) { tell(failed); return false; }
     try { await emptyForSignOut(); } catch (_) {
