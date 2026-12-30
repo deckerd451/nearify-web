@@ -1,3 +1,4 @@
+import { signOutHere } from "./signOut.js?v=20261230-signout1";
 import { supabase } from "./supabaseClient.js";
 import { resolveAdminAccess } from "./adminAccess.js";
 
@@ -66,7 +67,7 @@ $signIn.addEventListener("click", () => {
 });
 
 $signOut.addEventListener("click", () => {
-  supabase.auth.signOut();
+  signOutHere(supabase);
 });
 
 // ── Date filter tabs ───────────────────────────────────────────────────────────
