@@ -169,7 +169,8 @@
     wireAppCtaTracking();
   </script>
   <script type="module">
-    import { fetchPublicEvents } from "../assets/js/events.js?v=20261116-guestfirst1";
+    import { fetchPublicEvents } from "../assets/js/events.js?v=20261230-past1";
+    import { hasEnded, isHappening } from "../assets/js/eventTime.js?v=20261230-past1";
     import { supabase } from "../assets/js/supabaseClient.js";
     import { getCurrentUser } from "../assets/js/appState.js?v=20260909";
     import { escapeHtml } from "../assets/js/utils.js?v=20260909";
@@ -310,7 +311,7 @@
       const nameHtml = '<a href="' + detailUrl + '" class="event-list-name-link">' + escapeHtml(ev.name) + '</a>';
       const cardClass = "event-list-card" + (featured ? " featured" : "") + (past ? " event-card-past" : "");
       const badge = featured
-        ? '<div class="card-badge">Next up</div>'
+        ? '<div class="card-badge">' + (isHappening(ev) ? "Happening now" : "Next up") + '</div>'
         : past
           ? '<div class="card-badge card-badge-past">Past</div>'
           : "";
@@ -356,10 +357,9 @@
       const allIds = (events || []).map(ev => ev.id);
       const { counts, intents, relationshipReasons } = await fetchAttendeeMeta(allIds);
 
-      const now      = new Date();
-      const upcoming = (events || []).filter(ev => !ev.starts_at || new Date(ev.starts_at) >= now);
+      const upcoming = (events || []).filter(ev => !hasEnded(ev));
       const past     = (events || [])
-        .filter(ev => ev.starts_at && new Date(ev.starts_at) < now)
+        .filter(ev => hasEnded(ev))
         .sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at));
 
       // Upcoming

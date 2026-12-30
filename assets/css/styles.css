@@ -6540,3 +6540,10 @@ body.cc-page .cc-event-actions .btn.secondary:hover {
 /* Homepage: keep sign-in available without a second dominant hero action. */
 .cc-landing-hero-actions .cc-google-btn { display: inline-flex; align-items: center; gap: .5rem; border: 0; background: transparent; color: inherit; padding: .75rem; font: inherit; cursor: pointer; }
 .cc-landing-hero-actions .cc-google-btn:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+
+/* Past event: a short record, without the spacing of a page you prepare with. */
+.event-page.event-past .event-section { padding-top: 20px; padding-bottom: 20px; }
+.event-page.event-past .event-hero { padding-bottom: 12px; }
+.event-page.event-past #eventPlanPeopleItem { border-top: 0; padding-top: 0; margin-top: 0; }
+.event-page.event-past #eventMomentum:empty { display: none; }
+.event-page .event-summary-preview-text a { color: var(--color-accent, #a78bfa); }

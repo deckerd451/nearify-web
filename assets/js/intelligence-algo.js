@@ -21,12 +21,6 @@ export const DECISION_ACTIONS = [
 
 export const EL_ACTIONS = [...DECISION_ACTIONS];
 
-export const PRESENTATION_STATES = {
-  EARLY_SIGNAL: "early_signal",
-  POST_EVENT_SUMMARY: "post_event_summary",
-  NO_SIGNAL: "no_signal",
-};
-
 export function clamp01(value) {
   if (!Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(0, value));
@@ -171,34 +165,6 @@ export function hasMeaningfulFallbackDecision(decision) {
   return decision.action !== "do_nothing" && Number(decision.confidence ?? 0) > 0.2;
 }
 
-export function buildPostEventSummary(decision, hasData) {
-  const { P, X } = getDecisionSignals(decision);
-  if (P > 0.5 && X > 0.25) return "You attended the same event and spent meaningful time together.";
-  if (P > 0.5) return "You crossed paths at the same event, which may be worth exploring.";
-  if (X > 0.25) return "You had a recent moment together that may be worth remembering.";
-  return hasData
-    ? "Your event recap is ready with people and moments worth remembering."
-    : "Your event recap is taking shape from early signals about who you met.";
-}
-
-export function buildSignalInsights(decision) {
-  const { P, X, N } = getDecisionSignals(decision);
-  return [
-    {
-      label: "Same event",
-      value: P > 0.5 ? "You attended the same event." : "You may have crossed paths there.",
-    },
-    {
-      label: "Time together",
-      value: X > 0.5 ? "You spent meaningful time together." : X > 0.2 ? "You had a notable moment together." : "You had a brief moment together.",
-    },
-    {
-      label: "Timing",
-      value: N > 0.5 ? "This happened recently" : "This happened a little while ago",
-    },
-  ].slice(0, 3);
-}
-
 // ---------------------------------------------------------------------------
 // Intent helpers
 // ---------------------------------------------------------------------------
@@ -265,42 +231,4 @@ export function actionSuitability(action, s) {
     case "do_nothing":       return 0.3 + 0.7 * (1 - s.P);
     default:                 return 0.5;
   }
-}
-
-// ---------------------------------------------------------------------------
-// Presentation state machine
-// ---------------------------------------------------------------------------
-
-export function getPresentationState({ hasData, decision }) {
-  if (hasData) return PRESENTATION_STATES.POST_EVENT_SUMMARY;
-  if (hasMeaningfulFallbackDecision(decision)) return PRESENTATION_STATES.EARLY_SIGNAL;
-  return PRESENTATION_STATES.NO_SIGNAL;
-}
-
-export function getStateCopy(state) {
-  if (state === PRESENTATION_STATES.EARLY_SIGNAL) {
-    return {
-      title:      "Early signal: this could be useful",
-      body:       "Nearify has limited confirmed event data so far. Open the app at the event to confirm live recommendations.",
-      cta:        "Open Nearify to explore this signal",
-      processing: "Open Nearify at the event to confirm this early signal.",
-      footer:     "This may appear in People after you connect.",
-    };
-  }
-  if (state === PRESENTATION_STATES.POST_EVENT_SUMMARY) {
-    return {
-      title:      "Post-event summary",
-      body:       "Review people you met and follow up while the context is fresh.",
-      cta:        "Open Nearify to connect live",
-      processing: "Open Nearify at the event to see live recommendations.",
-      footer:     "Saved people appear in My Connections when you are ready to follow up.",
-    };
-  }
-  return {
-    title:      "No useful signal yet",
-    body:       "Join or check in with Nearify at the event to generate live recommendations.",
-    cta:        "Open Nearify at the event",
-    processing: "Open Nearify at the event to generate live recommendations.",
-    footer:     "Nearify creates better summaries after real event activity.",
-  };
 }

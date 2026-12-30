@@ -1,4 +1,4 @@
-import {mountAmbientHome} from './ambientHome.js?v=20261212-connections1';
+import {mountAmbientHome} from './ambientHome.js?v=20261230-past1';
 /**
  * dashboard.js — Event Control Center
  *
@@ -12,7 +12,8 @@ import {mountAmbientHome} from './ambientHome.js?v=20261212-connections1';
  */
 
 import { supabase, getSessionCached } from "./supabaseClient.js";
-import { saveEvent, deleteEvent, getOrganizerProfileId, fetchPublicEvents } from "./events.js";
+import { saveEvent, deleteEvent, getOrganizerProfileId, fetchPublicEvents } from "./events.js?v=20261230-past1";
+import { hasEnded, isHappening } from "./eventTime.js?v=20261230-past1";
 import { trackAppCtaClick, trackPageView } from "./analytics.js";
 import { patchAppStoreLinks } from "./config.js";
 import { escapeHtml, escapeAttr, copyText } from "./utils.js";
@@ -88,29 +89,9 @@ function generateUUID() {
 
 // ─── Status ───────────────────────────────────────────────────────────────────
 
-function isSameLocalDay(a, b) {
-  return a.getFullYear() === b.getFullYear()
-    && a.getMonth() === b.getMonth()
-    && a.getDate() === b.getDate();
-}
-
 function getEventStatus(ev) {
-  const nowMs = Date.now();
-  const now = new Date(nowMs);
-  const startDate = ev.starts_at ? new Date(ev.starts_at) : null;
-  const endDate = ev.ends_at ? new Date(ev.ends_at) : null;
-  const start = startDate?.getTime() ?? null;
-  const end = endDate?.getTime() ?? null;
-
-  if (ev.is_active === false) return "ended";
-  if (end && nowMs > end) return "ended";
-
-  if (start && nowMs >= start) {
-    if (end) return "live";
-    return isSameLocalDay(startDate, now) ? "live" : "ended";
-  }
-
-  return "upcoming";
+  if (ev.is_active === false || hasEnded(ev)) return "ended";
+  return isHappening(ev) ? "live" : "upcoming";
 }
 
 function statusLabel(s) {
@@ -320,7 +301,7 @@ async function buildRecommendedEvents(connections, currentProfileId, excludeEven
   const publicEvents = await fetchPublicEvents();
   const now = new Date();
   const upcoming = (publicEvents || [])
-    .filter((event) => !event.starts_at || new Date(event.starts_at) >= now)
+    .filter((event) => !hasEnded(event))
     .filter((event) => !excludeEventIds.has(event.id))
     .sort((a, b) => {
       const aStart = a.starts_at ? new Date(a.starts_at).getTime() : Number.MAX_SAFE_INTEGER;
